@@ -1,0 +1,2178 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#1a5f7a">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <title>DNA Tools</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        html, body { overflow-x: hidden; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+            color: #333;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+        textarea, .sequence, .protein, .orf-seq, .orf-protein, .mono-text {
+            -webkit-user-select: text;
+            user-select: text;
+        }
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            min-height: 100vh;
+            padding: 1.5rem 1rem;
+        }
+        .header {
+            margin-bottom: 1.5rem;
+            border-bottom: 2px solid #e0e0e0;
+            padding-bottom: 1rem;
+        }
+        .header h1 { font-size: 24px; color: #1a5f7a; margin-bottom: 0.25rem; }
+        .header p { color: #666; font-size: 13px; }
+        .tabs {
+            display: flex;
+            gap: 4px;
+            margin-bottom: 1.5rem;
+            border-bottom: 1px solid #e0e0e0;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+        }
+        .tabs::-webkit-scrollbar { display: none; }
+        .tab-btn {
+            padding: 10px 14px;
+            background: transparent;
+            border: none;
+            color: #666;
+            font-weight: 500;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            transition: all 0.2s;
+            font-size: 13px;
+            white-space: nowrap;
+            min-height: 44px;
+            flex-shrink: 0;
+        }
+        .tab-btn.active { color: #1a5f7a; border-bottom-color: #1a5f7a; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .input-section { margin-bottom: 1.5rem; }
+        .input-section label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            color: #333;
+            font-size: 14px;
+        }
+        textarea {
+            width: 100%;
+            min-height: 120px;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 16px;
+            resize: vertical;
+            transition: border-color 0.2s;
+            -webkit-appearance: none;
+            appearance: none;
+        }
+        textarea:focus { outline: none; border-color: #1a5f7a; }
+        .info-bar {
+            display: flex;
+            gap: 8px;
+            margin-top: 0.75rem;
+            font-size: 12px;
+            color: #666;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        .badge {
+            background: #e3f2fd;
+            color: #1a5f7a;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-weight: 600;
+            font-size: 12px;
+        }
+        .length-badge {
+            background: #f5f5f5;
+            padding: 6px 12px;
+            border-radius: 6px;
+            color: #666;
+            font-size: 12px;
+        }
+        .gc-meter {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: #faf9f7;
+            border: 1px solid #e8e6e1;
+            padding: 6px 10px;
+            border-radius: 6px;
+            font-size: 12px;
+        }
+        .gc-bar { width: 60px; height: 6px; background: #e0e0e0; border-radius: 3px; overflow: hidden; }
+        .gc-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #ff6b6b 0%, #ffd93d 50%, #6bcf7f 100%);
+            transition: width 0.3s ease;
+        }
+        .gc-value { font-weight: 600; color: #333; min-width: 30px; text-align: right; }
+        .results { display: grid; grid-template-columns: 1fr; gap: 1rem; margin-bottom: 1rem; }
+        .result-box {
+            background: #f9fafb;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            padding: 1rem;
+        }
+        .result-box h3 {
+            font-size: 13px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 0.75rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+        .result-label { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+        .icon {
+            display: inline-flex;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            font-size: 10px;
+            font-weight: 700;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            flex-shrink: 0;
+        }
+        .icon-original { background: #1a5f7a; }
+        .icon-reverso { background: #00897b; }
+        .icon-complement { background: #d84315; }
+        .icon-rev-comp { background: #6a1b9a; }
+        .sequence, .protein, .mono-text {
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            word-break: break-all;
+            line-height: 1.6;
+            background: white;
+            padding: 10px;
+            border-radius: 6px;
+            border: 1px solid #ddd;
+            color: #333;
+            min-height: 60px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        .protein { color: #c2185b; font-weight: 500; }
+        .orf-item {
+            background: #fff9e6;
+            border: 1px solid #f0d662;
+            border-left: 4px solid #f57f17;
+            border-radius: 6px;
+            padding: 12px;
+            margin-bottom: 10px;
+        }
+        .orf-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #333;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+        .orf-info { font-size: 11px; color: #666; margin-bottom: 8px; line-height: 1.5; }
+        .orf-seq {
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            background: white;
+            padding: 8px;
+            border-radius: 4px;
+            word-break: break-all;
+            margin-bottom: 6px;
+            max-height: 120px;
+            overflow-y: auto;
+            -webkit-user-select: text;
+            user-select: text;
+        }
+        .orf-protein {
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            color: #c2185b;
+            font-weight: 500;
+            background: #f9f3e6;
+            padding: 8px;
+            border-radius: 4px;
+            word-break: break-all;
+            max-height: 120px;
+            overflow-y: auto;
+            -webkit-user-select: text;
+            user-select: text;
+        }
+        .translation-frame {
+            background: #f0f7ff;
+            border: 1px solid #b3d9ff;
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 1rem;
+        }
+        .translation-frame h4 { font-size: 13px; font-weight: 600; color: #1a5f7a; margin-bottom: 8px; }
+        button {
+            padding: 12px 16px;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.15s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            min-height: 44px;
+        }
+        button:active { transform: scale(0.97); }
+        .btn-primary { background: #1a5f7a; color: white; }
+        .btn-primary:active { background: #0d3f52; }
+        .btn-secondary { background: #f0f0f0; color: #333; border: 1px solid #ddd; }
+        .btn-secondary:active { background: #e0e0e0; }
+        .btn-copy {
+            background: #e8f5e9;
+            color: #2e7d32;
+            border: 1px solid #c8e6c9;
+            padding: 8px 12px;
+            font-size: 12px;
+            min-height: 36px;
+        }
+        .btn-copy:active { background: #c8e6c9; }
+        .btn-copy.copied { background: #2e7d32; color: white; border-color: #2e7d32; }
+        .control-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 1.5rem;
+            border-top: 2px solid #e0e0e0;
+            padding-top: 1rem;
+            flex-direction: column;
+        }
+        .control-buttons button { width: 100%; }
+        .footer {
+            font-size: 11px;
+            color: #999;
+            margin-top: 1.5rem;
+            text-align: center;
+            border-top: 1px solid #f0f0f0;
+            padding-top: 1rem;
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+        .no-results {
+            background: #fff3cd;
+            border: 1px solid #ffc107;
+            border-radius: 6px;
+            padding: 12px;
+            color: #856404;
+            font-size: 13px;
+        }
+        .section-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: #1a5f7a;
+            margin: 1rem 0 0.75rem;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .info-card {
+            background: #f0f7ff;
+            border: 1px solid #b3d9ff;
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 0.75rem;
+        }
+        .info-card-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 6px 0;
+            border-bottom: 1px solid rgba(0,0,0,0.06);
+            font-size: 13px;
+        }
+        .info-card-row:last-child { border-bottom: none; }
+        .info-card-label { color: #666; }
+        .info-card-value { font-weight: 600; color: #333; font-family: 'Courier New', monospace; }
+        .restriction-item {
+            background: #fce4ec;
+            border: 1px solid #f8bbd0;
+            border-left: 4px solid #c2185b;
+            border-radius: 6px;
+            padding: 10px 12px;
+            margin-bottom: 8px;
+        }
+        .restriction-item.iis {
+            background: #fff3e0;
+            border-color: #ffcc80;
+            border-left-color: #ef6c00;
+        }
+        .restriction-item.he {
+            background: #f3e5f5;
+            border-color: #ce93d8;
+            border-left-color: #6a1b9a;
+        }
+        .restriction-item.nick {
+            background: #e0f2f1;
+            border-color: #80cbc4;
+            border-left-color: #00897b;
+        }
+        .enzyme-name {
+            font-weight: 700;
+            color: #333;
+            font-size: 14px;
+            margin-bottom: 4px;
+        }
+        .enzyme-info {
+            font-size: 11px;
+            color: #666;
+            margin-bottom: 4px;
+        }
+        .enzyme-positions {
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            color: #333;
+            background: white;
+            padding: 6px;
+            border-radius: 4px;
+            margin-top: 4px;
+        }
+        .codon-table {
+            width: 100%;
+            font-size: 11px;
+            border-collapse: collapse;
+            margin-bottom: 1rem;
+        }
+        .codon-table th {
+            background: #1a5f7a;
+            color: white;
+            padding: 6px 4px;
+            text-align: left;
+            font-weight: 600;
+        }
+        .codon-table td {
+            padding: 5px 4px;
+            border-bottom: 1px solid #eee;
+            font-family: 'Courier New', monospace;
+        }
+        .codon-table tr.aa-header td {
+            background: #e3f2fd;
+            font-weight: 700;
+            color: #1a5f7a;
+            font-family: -apple-system, sans-serif;
+        }
+        .codon-rare { color: #d32f2f; font-weight: 600; }
+        .codon-common { color: #2e7d32; }
+        .motif-item {
+            background: #e8f5e9;
+            border: 1px solid #a5d6a7;
+            border-left: 4px solid #2e7d32;
+            border-radius: 6px;
+            padding: 10px 12px;
+            margin-bottom: 8px;
+        }
+        .motif-item.special {
+            background: #fff9e6;
+            border-color: #f0d662;
+            border-left-color: #f57f17;
+        }
+        .motif-name { font-weight: 700; font-size: 14px; color: #333; margin-bottom: 4px; }
+        .motif-notes { font-size: 11px; color: #666; margin-bottom: 4px; font-style: italic; }
+        .motif-positions {
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            background: white;
+            padding: 6px;
+            border-radius: 4px;
+            margin-top: 4px;
+        }
+        .align-line {
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            line-height: 1.4;
+            white-space: pre;
+            overflow-x: auto;
+            background: white;
+            padding: 8px;
+            border-radius: 4px;
+            border: 1px solid #ddd;
+            margin-bottom: 4px;
+        }
+        .diff-match { color: #2e7d32; }
+        .diff-mismatch { background: #ffcdd2; color: #c62828; font-weight: 700; }
+        .input-second {
+            margin-top: 1rem;
+        }
+        .input-second label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            color: #333;
+            font-size: 13px;
+        }
+        .file-controls {
+            margin-top: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .btn-file {
+            background: #f0f7ff;
+            color: #1a5f7a;
+            border: 1px dashed #b3d9ff;
+            padding: 8px 12px;
+            font-size: 12px;
+            font-weight: 600;
+            border-radius: 6px;
+            cursor: pointer;
+            min-height: 36px;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .btn-file:active { background: #d9ecff; }
+        .file-status {
+            font-size: 11px;
+            color: #666;
+            flex: 1;
+        }
+        .file-status.success { color: #2e7d32; font-weight: 600; }
+        .file-status.error { color: #c62828; font-weight: 600; }
+
+        .align-mode-buttons {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .align-mode-btn {
+            background: white;
+            color: #666;
+            border: 1px solid #ddd;
+            padding: 8px 12px;
+            font-size: 12px;
+            font-weight: 600;
+            border-radius: 6px;
+            cursor: pointer;
+            flex: 1;
+            min-height: 40px;
+            min-width: 100px;
+        }
+        .align-mode-btn.active {
+            background: #1a5f7a;
+            color: white;
+            border-color: #1a5f7a;
+        }
+        .align-mode-btn:active { transform: scale(0.97); }
+
+        .param-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 6px;
+            font-size: 13px;
+        }
+        .param-row label {
+            min-width: 80px;
+            color: #666;
+            font-size: 12px;
+        }
+        .param-row input {
+            width: 60px;
+            padding: 6px 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            text-align: center;
+        }
+        .param-row input:focus { outline: none; border-color: #1a5f7a; }
+
+        .alignment-block {
+            font-family: 'Courier New', monospace;
+            font-size: 11px;
+            line-height: 1.5;
+            white-space: pre;
+            overflow-x: auto;
+            background: white;
+            padding: 10px;
+            border-radius: 6px;
+            border: 1px solid #ddd;
+            margin-bottom: 8px;
+            -webkit-user-select: text;
+            user-select: text;
+        }
+        .align-match { color: #2e7d32; }
+        .align-mismatch { color: #c62828; background: #ffcdd2; font-weight: 700; }
+        .align-gap { color: #ef6c00; background: #fff3e0; }
+        .tm-method {
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            padding: 10px;
+            margin-bottom: 8px;
+        }
+        .tm-method-name { font-size: 12px; color: #666; margin-bottom: 4px; }
+        .tm-method-value { font-size: 18px; font-weight: 700; color: #1a5f7a; }
+        .warning-text {
+            color: #c62828;
+            font-size: 11px;
+            background: #ffebee;
+            padding: 4px 8px;
+            border-radius: 4px;
+            margin-top: 4px;
+            display: inline-block;
+        }
+        @media (min-width: 600px) {
+            .container { padding: 2rem; border-radius: 12px; margin: 2rem auto; min-height: auto; }
+            body { padding-top: 0; }
+            .header h1 { font-size: 28px; }
+            .control-buttons { flex-direction: row; }
+            .control-buttons button { width: auto; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🧬 DNA Tools</h1>
+            <p>Análisis molecular completo de secuencias</p>
+        </div>
+
+        <div class="input-section">
+            <label for="sequence">Secuencia</label>
+            <textarea id="sequence" placeholder="Pega tu secuencia aquí o adjunta archivo..." autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false"></textarea>
+            <div class="file-controls">
+                <input type="file" id="fileInput1" accept=".fasta,.fa,.fna,.ffn,.txt,.gb,.gbk,.genbank,.flat" style="display:none" onchange="handleFileUpload(event, 'sequence')">
+                <button type="button" class="btn-file" onclick="document.getElementById('fileInput1').click()">📁 Adjuntar archivo (FASTA / GenBank)</button>
+                <span id="file-status-1" class="file-status"></span>
+            </div>
+            <div class="info-bar">
+                <span class="badge" id="type-badge" style="display: none;"></span>
+                <span class="length-badge" id="length-badge" style="display: none;"></span>
+                <div id="gc-info" style="display: none;" class="gc-meter">
+                    <span>GC:</span>
+                    <div class="gc-bar"><div class="gc-fill" id="gc-fill"></div></div>
+                    <span class="gc-value" id="gc-percent">0%</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="tabs">
+            <button class="tab-btn active" onclick="switchTab(0)">Secuencias</button>
+            <button class="tab-btn" onclick="switchTab(1)">Traducción</button>
+            <button class="tab-btn" onclick="switchTab(2)">ORFs</button>
+            <button class="tab-btn" onclick="switchTab(3)">Primer/Tm</button>
+            <button class="tab-btn" onclick="switchTab(4)">Restricción</button>
+            <button class="tab-btn" onclick="switchTab(5)">Codones</button>
+            <button class="tab-btn" onclick="switchTab(6)">Motivos</button>
+            <button class="tab-btn" onclick="switchTab(7)">Alinear</button>
+        </div>
+
+        <div class="tab-content active" id="tab-0"><div class="results" id="results"></div></div>
+        <div class="tab-content" id="tab-1"><div id="translation-results"></div></div>
+        <div class="tab-content" id="tab-2"><div id="orf-results"></div></div>
+        <div class="tab-content" id="tab-3"><div id="primer-results"></div></div>
+        <div class="tab-content" id="tab-4"><div id="restriction-results"></div></div>
+        <div class="tab-content" id="tab-5"><div id="codon-results"></div></div>
+        <div class="tab-content" id="tab-6"><div id="motif-results"></div></div>
+        <div class="tab-content" id="tab-7">
+            <div class="input-second">
+                <label for="sequence2">Segunda secuencia (para alinear)</label>
+                <textarea id="sequence2" placeholder="Pega aquí la segunda secuencia o adjunta archivo..." autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false"></textarea>
+                <div class="file-controls">
+                    <input type="file" id="fileInput2" accept=".fasta,.fa,.fna,.ffn,.txt,.gb,.gbk,.genbank,.flat" style="display:none" onchange="handleFileUpload(event, 'sequence2')">
+                    <button type="button" class="btn-file" onclick="document.getElementById('fileInput2').click()">📁 Adjuntar archivo</button>
+                    <span id="file-status-2" class="file-status"></span>
+                </div>
+            </div>
+
+            <div class="align-options">
+                <label style="display:block;font-size:13px;font-weight:600;margin-top:1rem;margin-bottom:0.5rem;">Modo de alineamiento</label>
+                <div class="align-mode-buttons">
+                    <button type="button" class="align-mode-btn active" data-mode="ungapped" onclick="setAlignMode('ungapped')">Comparación rápida</button>
+                    <button type="button" class="align-mode-btn" data-mode="global" onclick="setAlignMode('global')">Global (Needleman-Wunsch)</button>
+                    <button type="button" class="align-mode-btn" data-mode="local" onclick="setAlignMode('local')">Local (Smith-Waterman)</button>
+                </div>
+                <div id="align-mode-desc" style="font-size:11px;color:#666;margin-top:6px;font-style:italic;"></div>
+
+                <div id="align-params" style="display:none;margin-top:1rem;background:#f9fafb;padding:10px;border-radius:6px;border:1px solid #e0e0e0;">
+                    <div style="font-size:12px;font-weight:600;margin-bottom:8px;color:#333;">Parámetros de scoring</div>
+                    <div class="param-row">
+                        <label>Match:</label>
+                        <input type="number" id="param-match" value="2" step="1" />
+                    </div>
+                    <div class="param-row">
+                        <label>Mismatch:</label>
+                        <input type="number" id="param-mismatch" value="-1" step="1" />
+                    </div>
+                    <div class="param-row">
+                        <label>Gap:</label>
+                        <input type="number" id="param-gap" value="-2" step="1" />
+                    </div>
+                    <button type="button" class="btn-primary" style="margin-top:8px;width:100%;font-size:13px;" onclick="renderCompare()">▶ Ejecutar alineamiento</button>
+                </div>
+            </div>
+
+            <div id="compare-results" style="margin-top: 1rem;"></div>
+        </div>
+
+        <div class="control-buttons">
+            <button class="btn-primary" onclick="downloadFasta()">📥 Descargar FASTA</button>
+            <button class="btn-secondary" onclick="clearAll()">🗑️ Limpiar</button>
+        </div>
+
+        <div class="footer">DNA Tools v3.0 · >100 enzimas · ~50 CREs · FASTA/GenBank · Alineamientos · análisis molecular completo</div>
+    </div>
+
+    <script>
+        // ============ MAPS Y TABLAS ============
+        const complementMapDNA = { 'A': 'T', 'T': 'A', 'G': 'C', 'C': 'G' };
+        const complementMapRNA = { 'A': 'U', 'U': 'A', 'G': 'C', 'C': 'G' };
+
+        const codonTableDNA = {
+            'TTT':'F','TTC':'F','TTA':'L','TTG':'L','TCT':'S','TCC':'S','TCA':'S','TCG':'S',
+            'TAT':'Y','TAC':'Y','TAA':'*','TAG':'*','TGT':'C','TGC':'C','TGA':'*','TGG':'W',
+            'CTT':'L','CTC':'L','CTA':'L','CTG':'L','CCT':'P','CCC':'P','CCA':'P','CCG':'P',
+            'CAT':'H','CAC':'H','CAA':'Q','CAG':'Q','CGT':'R','CGC':'R','CGA':'R','CGG':'R',
+            'ATT':'I','ATC':'I','ATA':'I','ATG':'M','ACT':'T','ACC':'T','ACA':'T','ACG':'T',
+            'AAT':'N','AAC':'N','AAA':'K','AAG':'K','AGT':'S','AGC':'S','AGA':'R','AGG':'R',
+            'GTT':'V','GTC':'V','GTA':'V','GTG':'V','GCT':'A','GCC':'A','GCA':'A','GCG':'A',
+            'GAT':'D','GAC':'D','GAA':'E','GAG':'E','GGT':'G','GGC':'G','GGA':'G','GGG':'G'
+        };
+        const codonTableRNA = {};
+        Object.keys(codonTableDNA).forEach(k => {
+            codonTableRNA[k.replace(/T/g, 'U')] = codonTableDNA[k];
+        });
+
+        // Nombres completos de aminoácidos
+        const aaNames = {
+            'A':'Ala','R':'Arg','N':'Asn','D':'Asp','C':'Cys','E':'Glu','Q':'Gln','G':'Gly',
+            'H':'His','I':'Ile','L':'Leu','K':'Lys','M':'Met','F':'Phe','P':'Pro','S':'Ser',
+            'T':'Thr','W':'Trp','Y':'Tyr','V':'Val','*':'Stop'
+        };
+
+        // Enzimas de restricción - catálogo extendido (~110 enzimas)
+        // Cubre Type IIS (Golden Gate / MoClo / Loop), Type II clásicas, isoschizómeros comunes,
+        // homing endonucleases, y enzimas con sitios extendidos (rare cutters)
+        const restrictionEnzymes = {
+            // ==== TYPE IIS (cortan fuera del sitio de reconocimiento) ====
+            'SapI':     { site: 'GCTCTTC',   type: 'IIS', notes: 'Loop Assembly · 3 nt overhang' },
+            'BspQI':    { site: 'GCTCTTC',   type: 'IIS', notes: 'Isoschizómero de SapI' },
+            'LguI':     { site: 'GCTCTTC',   type: 'IIS', notes: 'Isoschizómero de SapI' },
+            'BsaI':     { site: 'GGTCTC',    type: 'IIS', notes: 'Golden Gate (MoClo L1) · 4 nt overhang' },
+            'Eco31I':   { site: 'GGTCTC',    type: 'IIS', notes: 'Isoschizómero de BsaI' },
+            'BsmBI':    { site: 'CGTCTC',    type: 'IIS', notes: 'Golden Gate (MoClo L0/L2) · 4 nt overhang' },
+            'Esp3I':    { site: 'CGTCTC',    type: 'IIS', notes: 'Isoschizómero de BsmBI' },
+            'BbsI':     { site: 'GAAGAC',    type: 'IIS', notes: 'MoClo · sgRNA cloning · 4 nt overhang' },
+            'BpiI':     { site: 'GAAGAC',    type: 'IIS', notes: 'Isoschizómero de BbsI' },
+            'AarI':     { site: 'CACCTGC',   type: 'IIS', notes: 'Large fragment cloning · 4 nt overhang' },
+            'PaqCI':    { site: 'CACCTGC',   type: 'IIS', notes: 'Isoschizómero de AarI' },
+            'BtgZI':    { site: 'GCGATG',    type: 'IIS', notes: 'Long-range cutting (10/14)' },
+            'AcuI':     { site: 'CTGAAG',    type: 'IIS', notes: 'Cuts 16/14 nt downstream' },
+            'BspMI':    { site: 'ACCTGC',    type: 'IIS', notes: 'Cuts 4/8 nt downstream' },
+            'BcgI':     { site: 'CGANNNNNNTGC', regex: true, type: 'IIS', notes: 'Type IIB, corta a ambos lados' },
+            'FokI':     { site: 'GGATG',     type: 'IIS', notes: 'Original Type IIS · usado en ZFNs/TALENs' },
+            'MlyI':     { site: 'GAGTC',     type: 'IIS', notes: 'Blunt end · 5/5 nt downstream' },
+            'MmeI':     { site: 'TCCRAC',    type: 'IIS', notes: 'Long-range cutting (20/18)' },
+            'BsrDI':    { site: 'GCAATG',    type: 'IIS', notes: 'Cuts 2/0 nt downstream' },
+
+            // ==== TYPE II - 6 bp PALINDROMIC (estándar de clonaje) ====
+            'EcoRI':    { site: 'GAATTC',    type: 'II',  notes: '5\' overhang · estándar' },
+            'BamHI':    { site: 'GGATCC',    type: 'II',  notes: '5\' overhang · estándar' },
+            'HindIII':  { site: 'AAGCTT',    type: 'II',  notes: '5\' overhang · estándar' },
+            'XhoI':     { site: 'CTCGAG',    type: 'II',  notes: '5\' overhang · compatible con SalI' },
+            'NcoI':     { site: 'CCATGG',    type: 'II',  notes: '5\' overhang · contexto ATG (clonaje en frame)' },
+            'NdeI':     { site: 'CATATG',    type: 'II',  notes: '5\' overhang · contexto ATG' },
+            'KpnI':     { site: 'GGTACC',    type: 'II',  notes: '3\' overhang' },
+            'PstI':     { site: 'CTGCAG',    type: 'II',  notes: '3\' overhang' },
+            'SacI':     { site: 'GAGCTC',    type: 'II',  notes: '3\' overhang' },
+            'SacII':    { site: 'CCGCGG',    type: 'II',  notes: '3\' overhang · sensible a CpG metilación' },
+            'SalI':     { site: 'GTCGAC',    type: 'II',  notes: '5\' overhang · compatible con XhoI' },
+            'SpeI':     { site: 'ACTAGT',    type: 'II',  notes: '5\' overhang · compatible con NheI/XbaI/AvrII' },
+            'XbaI':     { site: 'TCTAGA',    type: 'II',  notes: '5\' overhang · sensible a metilación Dam' },
+            'NheI':     { site: 'GCTAGC',    type: 'II',  notes: '5\' overhang · compatible con SpeI/XbaI/AvrII' },
+            'AvrII':    { site: 'CCTAGG',    type: 'II',  notes: '5\' overhang · compatible con NheI/SpeI/XbaI' },
+            'BglII':    { site: 'AGATCT',    type: 'II',  notes: '5\' overhang · compatible con BamHI' },
+            'EcoRV':    { site: 'GATATC',    type: 'II',  notes: 'Blunt end' },
+            'SmaI':     { site: 'CCCGGG',    type: 'II',  notes: 'Blunt end' },
+            'XmaI':     { site: 'CCCGGG',    type: 'II',  notes: 'Isoschizómero de SmaI · 5\' overhang (sticky)' },
+            'StuI':     { site: 'AGGCCT',    type: 'II',  notes: 'Blunt end' },
+            'NruI':     { site: 'TCGCGA',    type: 'II',  notes: 'Blunt end · sensible a CpG metilación' },
+            'PvuII':    { site: 'CAGCTG',    type: 'II',  notes: 'Blunt end' },
+            'ScaI':     { site: 'AGTACT',    type: 'II',  notes: 'Blunt end' },
+            'AatII':    { site: 'GACGTC',    type: 'II',  notes: '3\' overhang' },
+            'AccI':     { site: 'GT' + 'MKAC', regex: true, type: 'II', notes: '5\' overhang · GT(M)(K)AC' },
+            'AfeI':     { site: 'AGCGCT',    type: 'II',  notes: 'Blunt end' },
+            'AflII':    { site: 'CTTAAG',    type: 'II',  notes: '5\' overhang' },
+            'AflIII':   { site: 'ACRYGT',    regex: true, type: 'II', notes: 'A(C/A)(C/T)GT · 5\' overhang' },
+            'AgeI':     { site: 'ACCGGT',    type: 'II',  notes: '5\' overhang · compatible con NgoMIV' },
+            'ApaI':     { site: 'GGGCCC',    type: 'II',  notes: '3\' overhang · CMV/EF1α vector borders' },
+            'ApaLI':    { site: 'GTGCAC',    type: 'II',  notes: '5\' overhang' },
+            'AscI':     { site: 'GGCGCGCC',  type: 'II',  notes: '5\' overhang · 8 bp (rare cutter)' },
+            'BclI':     { site: 'TGATCA',    type: 'II',  notes: '5\' overhang · sensible a Dam metilación' },
+            'BfaI':     { site: 'CTAG',      type: 'II',  notes: '5\' overhang · 4 bp (frequent cutter)' },
+            'BglI':     { site: 'GCCNNNN' + 'NGGC', regex: true, type: 'II', notes: '3\' overhang · sitio interrumpido' },
+            'BmtI':     { site: 'GCTAGC',    type: 'II',  notes: 'Isoschizómero de NheI · 3\' overhang' },
+            'BstBI':    { site: 'TTCGAA',    type: 'II',  notes: '5\' overhang · ClaI-compatible' },
+            'BstEII':   { site: 'GGTNACC',   regex: true, type: 'II', notes: '5\' overhang' },
+            'BstXI':    { site: 'CCANNNNN' + 'NTGG', regex: true, type: 'II', notes: '3\' overhang' },
+            'ClaI':     { site: 'ATCGAT',    type: 'II',  notes: '5\' overhang · sensible a Dam metilación' },
+            'DpnI':     { site: 'GATC',      type: 'II',  notes: 'Solo corta DNA Dam-metilado (Gm6ATC) · útil en mutagénesis' },
+            'DpnII':    { site: 'GATC',      type: 'II',  notes: 'Solo corta DNA no-metilado · 5\' overhang' },
+            'DraI':     { site: 'TTTAAA',    type: 'II',  notes: 'Blunt end' },
+            'EagI':     { site: 'CGGCCG',    type: 'II',  notes: '5\' overhang · subset de NotI' },
+            'EcoNI':    { site: 'CCTNN' + 'NNNAGG', regex: true, type: 'II', notes: '5\' overhang' },
+            'FseI':     { site: 'GGCCGGCC',  type: 'II',  notes: '3\' overhang · 8 bp (rare cutter)' },
+            'FspI':     { site: 'TGCGCA',    type: 'II',  notes: 'Blunt end' },
+            'HaeIII':   { site: 'GGCC',      type: 'II',  notes: 'Blunt end · 4 bp' },
+            'HhaI':     { site: 'GCGC',      type: 'II',  notes: '3\' overhang · 4 bp · sensible a CpG' },
+            'HinfI':    { site: 'GANTC',     regex: true, type: 'II', notes: '5\' overhang' },
+            'HpaI':     { site: 'GTTAAC',    type: 'II',  notes: 'Blunt end' },
+            'HpaII':    { site: 'CCGG',      type: 'II',  notes: '5\' overhang · sensible a CpG · usado en metilación' },
+            'MspI':     { site: 'CCGG',      type: 'II',  notes: 'Isoschizómero de HpaII · no sensible a CpG' },
+            'MboI':     { site: 'GATC',      type: 'II',  notes: '5\' overhang · 4 bp · sensible a Dam' },
+            'MfeI':     { site: 'CAATTG',    type: 'II',  notes: '5\' overhang · compatible con EcoRI' },
+            'MluI':     { site: 'ACGCGT',    type: 'II',  notes: '5\' overhang' },
+            'MscI':     { site: 'TGGCCA',    type: 'II',  notes: 'Blunt end' },
+            'NgoMIV':   { site: 'GCCGGC',    type: 'II',  notes: '5\' overhang · compatible con AgeI' },
+            'NotI':     { site: 'GCGGCCGC',  type: 'II',  notes: '5\' overhang · 8 bp (rare cutter)' },
+            'NsiI':     { site: 'ATGCAT',    type: 'II',  notes: '3\' overhang · contexto ATG' },
+            'PacI':     { site: 'TTAATTAA',  type: 'II',  notes: '3\' overhang · 8 bp (rare cutter)' },
+            'PciI':     { site: 'ACATGT',    type: 'II',  notes: '5\' overhang · contexto ATG · compatible con NcoI' },
+            'PmeI':     { site: 'GTTTAAAC',  type: 'II',  notes: 'Blunt end · 8 bp (rare cutter)' },
+            'PmlI':     { site: 'CACGTG',    type: 'II',  notes: 'Blunt end' },
+            'PvuI':     { site: 'CGATCG',    type: 'II',  notes: '3\' overhang' },
+            'RsaI':     { site: 'GTAC',      type: 'II',  notes: 'Blunt end · 4 bp' },
+            'SbfI':     { site: 'CCTGCAGG',  type: 'II',  notes: '3\' overhang · 8 bp (rare cutter)' },
+            'SfiI':     { site: 'GGCCNNNN' + 'NGGCC', regex: true, type: 'II', notes: '3\' overhang · 8 bp · sitio interrumpido' },
+            'SphI':     { site: 'GCATGC',    type: 'II',  notes: '3\' overhang · contexto ATG' },
+            'SrfI':     { site: 'GCCCGGGC',  type: 'II',  notes: 'Blunt end · 8 bp (rare cutter)' },
+            'SspI':     { site: 'AATATT',    type: 'II',  notes: 'Blunt end' },
+            'SwaI':     { site: 'ATTTAAAT',  type: 'II',  notes: 'Blunt end · 8 bp (rare cutter)' },
+            'TaqI':     { site: 'TCGA',      type: 'II',  notes: '5\' overhang · 4 bp · 65°C' },
+            'Tsp509I':  { site: 'AATT',      type: 'II',  notes: '5\' overhang · 4 bp · compatible con EcoRI' },
+            'Van91I':   { site: 'CCANNNN' + 'NTGG', regex: true, type: 'II', notes: '3\' overhang' },
+            'VspI':     { site: 'ATTAAT',    type: 'II',  notes: '5\' overhang · isoschizómero AseI' },
+            'XcmI':     { site: 'CCANNNN' + 'NNNNTGG', regex: true, type: 'II', notes: '3\' overhang · sitio interrumpido largo' },
+            'ZraI':     { site: 'GACGTC',    type: 'II',  notes: 'Blunt end · isoschizómero AatII' },
+
+            // ==== HOMING ENDONUCLEASES (sitios muy largos, rare cutters extremos) ====
+            'I-SceI':   { site: 'TAGGGATAACAGGGTAAT', type: 'HE', notes: 'Homing endonuclease · 18 bp (mitocondrial, S. cerevisiae)' },
+            'I-CeuI':   { site: 'TAACTATAACGGTCCTAAGGTAGCGA', type: 'HE', notes: 'Homing endonuclease · 26 bp' },
+            'PI-PspI':  { site: 'TGGCAAACAGCTATTATGGGTATTATGGGT', type: 'HE', notes: 'Intein-encoded · 30 bp' },
+
+            // ==== NICKING ENZYMES (corta una sola hebra) ====
+            'Nt.BstNBI':{ site: 'GAGTC',     type: 'Nick', notes: 'Nicking · corta solo hebra superior (5/0)' },
+            'Nb.BbvCI': { site: 'CCTCAGC',   type: 'Nick', notes: 'Nicking · corta solo hebra inferior' },
+            'Nt.BspQI': { site: 'GCTCTTC',   type: 'Nick', notes: 'Nicking · derivado de SapI/BspQI' }
+        };
+
+        // Motivos biológicos / Cis-Regulatory Elements (CREs)
+        // Catálogo extendido con énfasis en biología vegetal (PlantCARE/PLACE)
+        // ★ = directamente relevantes para el trabajo en DcCCDs / apocarotenoides / tolerancia a estrés
+        const motifs = [
+            // ==== PROMOTOR CORE / TRANSCRIPCIÓN BASAL ====
+            { name: 'TATA box',           pattern: 'TATAAA',       fuzzy: 'TATA[AT]A[AT]?', notes: 'Promotor core eucariota (~25-35 nt upstream del TSS)', category: 'core' },
+            { name: 'CAAT box',           pattern: 'CCAAT',        notes: 'Promotor eucariota (~75 nt upstream)', category: 'core' },
+            { name: 'GC box',             pattern: 'GGGCGG',       notes: 'Sitio de unión Sp1', category: 'core' },
+            { name: 'Inr (Initiator)',    pattern: 'YYANWYY',      regex: false, fuzzy: '[CT][CT]A[ACT][AT][CT][CT]', notes: 'Iniciador alrededor del TSS', category: 'core' },
+
+            // ==== TRADUCCIÓN ====
+            { name: 'Kozak (vertebrado)', pattern: 'GCCACCATGG',   fuzzy: '[AG]CC[AG]CCATGG', notes: 'Contexto óptimo de inicio de traducción (vertebrados)', category: 'translation' },
+            { name: 'Kozak (planta)',     pattern: 'AACAATGGC',    fuzzy: 'A[AC]CA[AC]TG[GA]C', notes: 'Contexto de inicio de traducción en plantas', category: 'translation', special: true },
+            { name: 'Shine-Dalgarno',     pattern: 'AGGAGG',       notes: 'RBS procariota (~7 nt upstream del ATG)', category: 'translation' },
+            { name: 'IRES (consenso)',    pattern: 'YYYYYNYYYY',   fuzzy: '[CT][CT][CT][CT][CT][ACGT][CT][CT][CT][CT]', notes: 'Sitio interno de entrada al ribosoma (pirimidine-rich)', category: 'translation' },
+
+            // ==== TERMINACIÓN / 3' UTR ====
+            { name: 'Poli-A signal',      pattern: 'AATAAA',       notes: 'Señal canónica de poliadenilación', category: 'termination' },
+            { name: 'Poli-A signal alt',  pattern: 'ATTAAA',       notes: 'Variante alternativa de señal poli-A', category: 'termination' },
+            { name: 'AU-rich element',    pattern: 'ATTTA',        notes: 'ARE en 3\' UTR · regulación de estabilidad mRNA', category: 'termination' },
+
+            // ==== ESTRÉS ABIÓTICO (relevante para tolerancia sequía/salinidad) ====
+            { name: 'ABRE (ABA)',         pattern: '[CT]ACGTGG[CT]', regex: true, notes: '★ ABA-Responsive Element · respuesta a ABA y deshidratación', category: 'stress', special: true },
+            { name: 'ABRE-core',          pattern: 'ACGTG',        notes: '★ Core ABRE · sitio bZIP/AREB/ABF', category: 'stress', special: true },
+            { name: 'DRE/CRT',            pattern: '[AG]CCGAC',    regex: true, notes: '★ Dehydration Responsive Element / C-Repeat · DREB/CBF · sequía y frío', category: 'stress', special: true },
+            { name: 'DRE-core',           pattern: 'CCGAC',        notes: '★ Core DRE · binding DREB1/CBF', category: 'stress', special: true },
+            { name: 'MYB recognition',    pattern: '[CT]AACNG',    regex: true, notes: '★ MYB binding site · estrés y desarrollo · relevante para DcMYB44', category: 'stress', special: true },
+            { name: 'MYB-core',           pattern: 'CNGTT[AG]',    regex: true, notes: '★ MYB core element (PLACE) · varias clases MYB', category: 'stress', special: true },
+            { name: 'MYC recognition',    pattern: 'CANNTG',       regex: true, notes: '★ MYC/bHLH binding · respuesta a ABA y estrés osmótico', category: 'stress', special: true },
+            { name: 'HSE (Heat Shock)',   pattern: '[AC]GAA[AGCT][AGCT][AGCT]TTC[ACT]', regex: true, notes: '★ Heat Shock Element · respuesta a calor (HSF binding)', category: 'stress', special: true },
+            { name: 'LTR (Low Temp)',     pattern: 'CCGAAA',       notes: 'Low Temperature Responsive', category: 'stress' },
+            { name: 'GT-1 / SA-responsive', pattern: 'GAAAAA',     notes: 'Defensa y luz (SA/JA crosstalk)', category: 'stress' },
+
+            // ==== HORMONAS VEGETALES ====
+            { name: 'GCC box (ERF/AP2)',  pattern: 'AGCCGCC',      notes: '★ Respuesta a etileno · familia ERF/AP2 (relevante para DcCCDs en post-cosecha)', category: 'hormone', special: true },
+            { name: 'ERE (Ethylene)',     pattern: 'ATTTCAAA',     notes: 'Ethylene Responsive Element', category: 'hormone' },
+            { name: 'TGA element (auxin)', pattern: 'AACGAC',      notes: 'Auxin responsive · TGA factors', category: 'hormone' },
+            { name: 'AuxRE (ARF)',        pattern: 'TGTCTC',       notes: '★ Auxin Response Element · ARF binding · desarrollo de raíz', category: 'hormone', special: true },
+            { name: 'AuxRE-core',         pattern: 'TGTC[TG]C',    regex: true, notes: '★ Core AuxRE · variantes ARF', category: 'hormone', special: true },
+            { name: 'GARE (GA)',          pattern: 'TAACAAA',      notes: 'Gibberellin Responsive Element · MYB binding', category: 'hormone' },
+            { name: 'JA-responsive (T/G-box)', pattern: 'AACGTG',  notes: '★ Jasmonate Responsive Element · MYC2 binding', category: 'hormone', special: true },
+            { name: 'CK responsive',      pattern: 'NGATT',        regex: true, fuzzy: '[ACGT]GATT', notes: 'Cytokinin responsive (ARR-binding)', category: 'hormone' },
+            { name: 'SARE (SA)',          pattern: 'TTCGACC',      notes: 'Salicylic Acid Responsive Element', category: 'hormone' },
+
+            // ==== DEFENSA / DEFENSA RESPUESTA BIÓTICA ====
+            { name: 'W-box (WRKY)',       pattern: 'TTGAC[CT]',    regex: true, notes: '★ Sitio WRKY · defensa, estrés y senescencia', category: 'defense', special: true },
+            { name: 'W-box variants',     pattern: 'TGAC[CT]',     regex: true, notes: 'W-box core (más permisivo)', category: 'defense' },
+            { name: 'EIRE (Elicitor)',    pattern: 'TTCGACC',      notes: 'Elicitor-Responsive Element', category: 'defense' },
+            { name: 'BIHD1 (defense)',    pattern: 'TGTCA',        notes: 'BIHD1 binding · defensa contra patógenos', category: 'defense' },
+            { name: 'TC-rich (defense)',  pattern: 'ATTCTCTAAC',   notes: 'Defense and stress response motif', category: 'defense' },
+
+            // ==== DESARROLLO / TEJIDO-ESPECÍFICO ====
+            { name: 'CArG box',           pattern: 'CC.{6}GG',     regex: true, notes: '★ Sitio MADS (CC-A/T rich-GG) · ausente en promotores DcCCD (validación DcMADS4)', category: 'development', special: true },
+            { name: 'SBP-box',            pattern: 'TNCGTAC[AC]',  regex: true, notes: 'Squamosa Binding Protein · transición fase vegetativa', category: 'development' },
+            { name: 'GATA motif',         pattern: 'GATA[AGCT][AGCT]', regex: true, notes: 'Expresión en hoja / luz', category: 'development' },
+            { name: 'Dof binding',        pattern: 'AAAG',         notes: 'Dof factor · regulación tejido-específica', category: 'development' },
+            { name: 'I-box (light)',      pattern: 'GATAAG',       notes: 'Light-regulated expression', category: 'development' },
+            { name: 'GT-1 element',       pattern: 'GGTTAA',       notes: 'Light response · GT-1 binding', category: 'development' },
+            { name: 'G-box (light/ABA)',  pattern: 'CACGTG',       notes: '★ G-box · bZIP/HY5 · luz, ABA, estrés', category: 'development', special: true },
+            { name: 'E-box',              pattern: 'CANNTG',       regex: true, notes: 'E-box · bHLH binding · circadiano y desarrollo', category: 'development' },
+            { name: 'CCAAT-HAP',          pattern: 'CCAAT',        notes: 'HAP/NF-Y binding · respuesta a estrés', category: 'development' },
+
+            // ==== RAÍZ Y SEMILLA (relevante para Daucus carota) ====
+            { name: 'Root motif (ROOTMOTIFTAPOX1)', pattern: 'ATATT', notes: '★ Sitio expresado en raíz (PLACE) · cv. Nantesa storage root', category: 'tissue', special: true },
+            { name: 'Endosperm (SEF1)',   pattern: 'ATGCAT',       notes: 'SEF1 · semilla y endospermo', category: 'tissue' },
+            { name: 'RY repeat',          pattern: 'CATGCA',       notes: 'Seed-specific (LEC/FUS3/ABI3)', category: 'tissue' },
+
+            // ==== MEMBRANA Y SECRECIÓN ====
+            { name: 'Sec-signal (5\' SD)', pattern: 'AGGAGG',      notes: 'Procariota: Shine-Dalgarno · ya listado arriba', category: 'misc' },
+
+            // ==== CAROTENOID / APOCAROTENOID-SPECIFIC ====
+            { name: 'CG-box (CAMTA)',     pattern: 'VCGCGB',       regex: true, notes: '★ Sitio de unión CAMTA (Zhang et al. 2024) · clave para DcCAMTA4 · regulación CCD1/CCD4', category: 'plant', special: true },
+            { name: 'CAMTA (alt)',        pattern: 'CGCGT',        notes: '★ Variante de CG-box · binding CAMTA simplificado', category: 'plant', special: true },
+            { name: 'RAP2 (carotenoid)',  pattern: 'CCGAC',        notes: '★ Coincide con DRE-core · regulación carotenoides bajo estrés (Stanley & Yuan 2019)', category: 'plant', special: true },
+
+            // ==== CIRCADIANO Y LUZ ====
+            { name: 'Evening Element',    pattern: 'AAATATCT',     notes: 'Circadian clock · expresión vespertina', category: 'circadian' },
+            { name: 'CCA1 binding',       pattern: 'AAAAATCT',     notes: 'Circadian · CCA1/LHY binding', category: 'circadian' },
+            { name: 'PIF binding (PBE)',  pattern: 'CACATG',       notes: 'Phytochrome Interacting Factor binding', category: 'circadian' }
+        ];
+
+        // ============ HELPERS ============
+        function cleanSeq(seq) {
+            return seq.toUpperCase().replace(/\s/g, '').replace(/[^ATGCU]/g, '');
+        }
+
+        function detectType(seq) {
+            const hasU = /U/i.test(seq);
+            const hasT = /T/i.test(seq);
+            return hasU && !hasT ? 'RNA' : 'DNA';
+        }
+
+        function reverseComplement(seq, type) {
+            const map = type === 'RNA' ? complementMapRNA : complementMapDNA;
+            return seq.split('').reverse().map(b => map[b] || 'N').join('');
+        }
+
+        function dnaToDna(seq) {
+            return seq.replace(/U/g, 'T');
+        }
+
+        function iupacToRegex(pattern) {
+            const iupac = {
+                'R':'[AG]','Y':'[CT]','S':'[GC]','W':'[AT]','K':'[GT]','M':'[AC]',
+                'B':'[CGT]','D':'[AGT]','H':'[ACT]','V':'[ACG]','N':'[ACGT]'
+            };
+            return pattern.split('').map(c => iupac[c] || c).join('');
+        }
+
+        // ============ TABS ============
+        function switchTab(idx) {
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(`tab-${idx}`).classList.add('active');
+            document.querySelectorAll('.tab-btn')[idx].classList.add('active');
+        }
+
+        // ============ FEATURE: SECUENCIAS ============
+        function processSequence() {
+            const input = document.getElementById('sequence').value;
+            if (!input.trim()) { clearAllResults(); return; }
+
+            const clean = cleanSeq(input);
+            const seqType = detectType(input);
+            const complementMap = seqType === 'RNA' ? complementMapRNA : complementMapDNA;
+
+            // Header info
+            document.getElementById('type-badge').textContent = seqType;
+            document.getElementById('type-badge').style.display = 'inline-block';
+            document.getElementById('length-badge').textContent = clean.length + ' bp';
+            document.getElementById('length-badge').style.display = 'inline-block';
+
+            const gcCount = (clean.match(/[GC]/g) || []).length;
+            const gcPercent = clean.length > 0 ? Math.round((gcCount / clean.length) * 100) : 0;
+            document.getElementById('gc-percent').textContent = gcPercent + '%';
+            document.getElementById('gc-fill').style.width = gcPercent + '%';
+            document.getElementById('gc-info').style.display = 'flex';
+
+            const reverse = clean.split('').reverse().join('');
+            const complement = clean.split('').map(b => complementMap[b] || 'N').join('');
+            const revComp = reverse.split('').map(b => complementMap[b] || 'N').join('');
+
+            document.getElementById('results').innerHTML = `
+                ${makeBox('Original', clean, 'original', gcPercent)}
+                ${makeBox('Reverso', reverse, 'reverso')}
+                ${makeBox('Complemento', complement, 'complement')}
+                ${makeBox('Reverso Complementario', revComp, 'rev-comp')}
+            `;
+
+            renderTranslation(clean, seqType);
+            renderORFs(clean, seqType);
+            renderPrimer(clean, seqType);
+            renderRestriction(clean, seqType);
+            renderCodonUsage(clean, seqType);
+            renderMotifs(clean, seqType);
+            renderCompare();
+        }
+
+        function makeBox(label, seq, type, gcPct = null) {
+            const icons = { 'original':'original','reverso':'reverso','complement':'complement','rev-comp':'rev-comp' };
+            const gcBadge = gcPct !== null ? `<span style="background:#fff9e6;color:#d97706;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:600;">GC: ${gcPct}%</span>` : '';
+            return `
+                <div class="result-box">
+                    <h3>
+                        <span class="result-label">
+                            <span class="icon icon-${icons[type]}">•</span>
+                            ${label}
+                            ${gcBadge}
+                        </span>
+                        <button class="btn-copy" onclick="copyText(this, '${seq.replace(/'/g, "\\'")}')">📋 Copiar</button>
+                    </h3>
+                    <div class="sequence">${seq}</div>
+                </div>
+            `;
+        }
+
+        // ============ FEATURE: TRADUCCIÓN ============
+        function translate(seq, seqType) {
+            const table = seqType === 'RNA' ? codonTableRNA : codonTableDNA;
+            let p = '';
+            for (let i = 0; i <= seq.length - 3; i += 3) {
+                p += table[seq.substring(i, i+3)] || 'X';
+            }
+            return p;
+        }
+
+        function renderTranslation(clean, seqType) {
+            let html = '<div class="section-title">Traducción en los 3 marcos:</div>';
+            for (let frame = 0; frame < 3; frame++) {
+                const frameSeq = clean.substring(frame);
+                const protein = translate(frameSeq, seqType);
+                html += `
+                    <div class="translation-frame">
+                        <h4>Marco +${frame} (${protein.length} aa)</h4>
+                        <div style="font-size:11px;color:#666;margin-bottom:6px;">Secuencia:</div>
+                        <div class="sequence" style="min-height:40px;">${frameSeq}</div>
+                        <div style="font-size:11px;color:#666;margin-top:8px;margin-bottom:4px;">Proteína:</div>
+                        <div class="protein" style="min-height:40px;">${protein}</div>
+                    </div>
+                `;
+            }
+            document.getElementById('translation-results').innerHTML = html;
+        }
+
+        // ============ FEATURE: ORFs ============
+        function renderORFs(clean, seqType) {
+            const startCodon = seqType === 'RNA' ? 'AUG' : 'ATG';
+            const stops = seqType === 'RNA' ? ['UAA','UAG','UGA'] : ['TAA','TAG','TGA'];
+            const table = seqType === 'RNA' ? codonTableRNA : codonTableDNA;
+            const orfs = [];
+
+            for (let frame = 0; frame < 3; frame++) {
+                for (let i = frame; i < clean.length - 2; i += 3) {
+                    if (clean.substring(i, i+3) === startCodon) {
+                        let foundStop = false;
+                        let stopPos = -1;
+                        for (let j = i + 3; j < clean.length - 2; j += 3) {
+                            const codon = clean.substring(j, j+3);
+                            if (stops.includes(codon)) {
+                                foundStop = true;
+                                stopPos = j;
+                                break;
+                            }
+                        }
+
+                        // Determinar el final del ORF: hasta el stop, o hasta el fin del marco si no hay stop
+                        let orfEnd;
+                        if (foundStop) {
+                            orfEnd = stopPos + 3;
+                        } else {
+                            // ORF truncado: corre hasta el último codon completo del marco
+                            const remainingLen = clean.length - i;
+                            const completeCodons = Math.floor(remainingLen / 3);
+                            orfEnd = i + completeCodons * 3;
+                        }
+
+                        const orfSeq = clean.substring(i, orfEnd);
+                        if (orfSeq.length >= 30) {
+                            let prot = '';
+                            for (let k = 0; k < orfSeq.length; k += 3) {
+                                prot += table[orfSeq.substring(k, k+3)] || 'X';
+                            }
+                            orfs.push({
+                                start: i + 1,
+                                end: orfEnd,
+                                length: orfSeq.length,
+                                frame,
+                                sequence: orfSeq,
+                                protein: prot,
+                                truncated: !foundStop
+                            });
+                        }
+                    }
+                }
+            }
+
+            // Para ORFs truncados (sin stop), conservar solo el más largo por frame.
+            // Todos los ATG subsiguientes en un frame sin stop generan versiones más cortas
+            // del mismo ORF; el más largo es el biológicamente relevante.
+            const truncatedByFrame = {};
+            const filteredOrfs = orfs.filter(orf => {
+                if (!orf.truncated) return true;
+                if (truncatedByFrame[orf.frame] === undefined) {
+                    truncatedByFrame[orf.frame] = orf.length;
+                    return true;
+                }
+                return false;
+            });
+            filteredOrfs.sort((a, b) => b.length - a.length);
+
+            let html = '';
+            if (filteredOrfs.length === 0) {
+                html = '<div class="no-results">No se encontraron ORFs mayores a 10 aminoácidos.</div>';
+            } else {
+                const truncatedCount = filteredOrfs.filter(o => o.truncated).length;
+                const truncatedNote = truncatedCount > 0 ? ` (${truncatedCount} truncado${truncatedCount > 1 ? 's' : ''})` : '';
+                html = `<div class="section-title">${filteredOrfs.length} ORF(s) encontrado(s)${truncatedNote}</div>`;
+                if (truncatedCount > 0) {
+                    html += `<div style="font-size:11px;color:#666;margin-bottom:0.75rem;font-style:italic;">"Truncado" = ORF que corre hasta el final de la secuencia sin codón de parada (puede ser un CDS incompleto o una construcción intencionalmente sin stop).</div>`;
+                }
+                filteredOrfs.forEach((orf, idx) => {
+                    const truncTag = orf.truncated
+                        ? ' <span style="font-size:10px;background:#fff3e0;color:#ef6c00;padding:2px 6px;border-radius:3px;margin-left:4px;">truncado (sin stop)</span>'
+                        : '';
+                    html += `
+                        <div class="orf-item">
+                            <div class="orf-header">
+                                <span>ORF ${idx+1}${truncTag}</span>
+                                <button class="btn-copy" onclick="copyText(this, '${orf.sequence.replace(/'/g, "\\'")}')">📋 Copiar</button>
+                            </div>
+                            <div class="orf-info">
+                                Pos: ${orf.start}-${orf.end}<br>
+                                ${orf.length} bp (${orf.protein.length} aa) · Marco +${orf.frame}${orf.truncated ? ' · sin codon stop' : ''}
+                            </div>
+                            <div style="font-size:11px;color:#666;margin-bottom:4px;">Secuencia:</div>
+                            <div class="orf-seq">${orf.sequence}</div>
+                            <div style="font-size:11px;color:#666;margin-bottom:4px;margin-top:6px;">Proteína:</div>
+                            <div class="orf-protein">${orf.protein}</div>
+                        </div>
+                    `;
+                });
+            }
+            document.getElementById('orf-results').innerHTML = html;
+        }
+
+        // ============ FEATURE: PRIMER/Tm ============
+        function calculateTm(seq) {
+            const dna = dnaToDna(seq);
+            const n = dna.length;
+            const A = (dna.match(/A/g) || []).length;
+            const T = (dna.match(/T/g) || []).length;
+            const G = (dna.match(/G/g) || []).length;
+            const C = (dna.match(/C/g) || []).length;
+            const gcPct = ((G + C) / n) * 100;
+
+            // Wallace (for n < 14)
+            const wallace = 2 * (A + T) + 4 * (G + C);
+
+            // GC-based (Marmur for n >= 14)
+            const marmur = 64.9 + 41 * ((G + C - 16.4) / n);
+
+            // Salt-adjusted (50 mM Na+)
+            const saltAdj = 81.5 + 16.6 * Math.log10(0.05) + 0.41 * gcPct - 600 / n;
+
+            // Molecular weight (ssDNA)
+            const mw = A * 313.21 + T * 304.2 + G * 329.21 + C * 289.18 + 79.0;
+
+            return { wallace, marmur, saltAdj, mw, n, gcPct, A, T, G, C };
+        }
+
+        function detectRuns(seq) {
+            const runs = [];
+            const re = /(.)\1{3,}/g;
+            let m;
+            while ((m = re.exec(seq)) !== null) {
+                runs.push({ base: m[1], length: m[0].length, position: m.index + 1 });
+            }
+            return runs;
+        }
+
+        function renderPrimer(clean, seqType) {
+            if (clean.length < 8 || clean.length > 60) {
+                document.getElementById('primer-results').innerHTML = `
+                    <div class="no-results">
+                        El análisis de primer/Tm está optimizado para oligonucleótidos de 8-60 nt.<br>
+                        <strong>Longitud actual: ${clean.length} nt.</strong><br><br>
+                        ${clean.length < 8 ? 'Pega una secuencia más larga (≥ 8 nt).' : 'La secuencia es demasiado larga para considerarse primer. Si quieres calcular Tm para una región específica, copia solo esa sección.'}
+                    </div>
+                `;
+                return;
+            }
+
+            const tm = calculateTm(clean);
+            const dna = dnaToDna(clean);
+            const last5 = dna.substring(dna.length - 5);
+            const gc3 = (last5.match(/[GC]/g) || []).length;
+            const runs = detectRuns(dna);
+
+            let recommended;
+            if (tm.n < 14) recommended = { name: 'Wallace', value: tm.wallace };
+            else recommended = { name: 'Marmur / Salt-adjusted', value: tm.saltAdj };
+
+            const warnings = [];
+            if (tm.gcPct < 40) warnings.push(`⚠️ GC bajo (${tm.gcPct.toFixed(1)}%, recomendado 40-60%)`);
+            if (tm.gcPct > 60) warnings.push(`⚠️ GC alto (${tm.gcPct.toFixed(1)}%, recomendado 40-60%)`);
+            if (gc3 > 3) warnings.push(`⚠️ GC clamp 3': ${gc3} G/C en los últimos 5 nt (máx recomendado: 3)`);
+            if (gc3 === 0) warnings.push(`⚠️ Sin G/C en el extremo 3' (recomendado al menos 1)`);
+            if (runs.length > 0) {
+                runs.forEach(r => warnings.push(`⚠️ Run de ${r.length} ${r.base}s en posición ${r.position}`));
+            }
+            if (tm.n < 18) warnings.push(`ℹ️ Primer corto (${tm.n} nt). Para especificidad considere ≥ 18 nt.`);
+            if (tm.n > 30) warnings.push(`ℹ️ Primer largo (${tm.n} nt). Para PCR estándar 18-25 nt suele ser ideal.`);
+
+            let html = `<div class="section-title">Análisis de primer (${tm.n} nt)</div>`;
+
+            html += `
+                <div class="info-card">
+                    <div class="info-card-row">
+                        <span class="info-card-label">Tm recomendada (${recommended.name})</span>
+                        <span class="info-card-value" style="color:#1a5f7a;font-size:16px;">${recommended.value.toFixed(1)}°C</span>
+                    </div>
+                    <div class="info-card-row">
+                        <span class="info-card-label">Wallace (n &lt; 14)</span>
+                        <span class="info-card-value">${tm.wallace.toFixed(1)}°C</span>
+                    </div>
+                    <div class="info-card-row">
+                        <span class="info-card-label">Marmur GC</span>
+                        <span class="info-card-value">${tm.marmur.toFixed(1)}°C</span>
+                    </div>
+                    <div class="info-card-row">
+                        <span class="info-card-label">Salt-adjusted (50 mM Na⁺)</span>
+                        <span class="info-card-value">${tm.saltAdj.toFixed(1)}°C</span>
+                    </div>
+                </div>
+            `;
+
+            html += `
+                <div class="info-card">
+                    <div class="info-card-row"><span class="info-card-label">Longitud</span><span class="info-card-value">${tm.n} nt</span></div>
+                    <div class="info-card-row"><span class="info-card-label">GC%</span><span class="info-card-value">${tm.gcPct.toFixed(1)}%</span></div>
+                    <div class="info-card-row"><span class="info-card-label">Composición</span><span class="info-card-value">A:${tm.A} T:${tm.T} G:${tm.G} C:${tm.C}</span></div>
+                    <div class="info-card-row"><span class="info-card-label">PM (ssDNA)</span><span class="info-card-value">${tm.mw.toFixed(1)} g/mol</span></div>
+                    <div class="info-card-row"><span class="info-card-label">GC clamp 3' (últimos 5)</span><span class="info-card-value">${gc3}/5</span></div>
+                </div>
+            `;
+
+            if (warnings.length > 0) {
+                html += '<div class="section-title">Observaciones</div>';
+                warnings.forEach(w => html += `<div style="font-size:12px;padding:6px 8px;background:#fff8e1;border-left:3px solid #ffa000;border-radius:4px;margin-bottom:4px;">${w}</div>`);
+            } else {
+                html += '<div style="font-size:12px;padding:8px;background:#e8f5e9;border-left:3px solid #2e7d32;border-radius:4px;margin-top:0.5rem;">✓ El primer cumple las recomendaciones básicas.</div>';
+            }
+
+            html += '<div style="font-size:11px;color:#999;margin-top:1rem;padding:8px;border-top:1px solid #eee;">Nota: cálculos basados en fórmulas estándar. Para diseño riguroso, considera nearest-neighbor con software dedicado (Primer3, OligoAnalyzer).</div>';
+
+            document.getElementById('primer-results').innerHTML = html;
+        }
+
+        // ============ FEATURE: RESTRICCIÓN ============
+        function findRestrictionSites(seq) {
+            const results = {};
+            const dna = dnaToDna(seq);
+            const revC = reverseComplement(dna, 'DNA');
+
+            Object.keys(restrictionEnzymes).forEach(name => {
+                const enz = restrictionEnzymes[name];
+                // Detectar si el sitio es palindromico (igual a su rev-comp)
+                // Solo aplica si no tiene caracteres IUPAC degenerate complejos
+                let isPalindrome = false;
+                if (!enz.regex) {
+                    try {
+                        isPalindrome = (enz.site === reverseComplement(enz.site, 'DNA'));
+                    } catch (e) {
+                        isPalindrome = false;
+                    }
+                }
+
+                const re = new RegExp(iupacToRegex(enz.site), 'g');
+                const fwdHits = [];
+                let m;
+                while ((m = re.exec(dna)) !== null) {
+                    fwdHits.push({ pos: m.index + 1, strand: '+', context: dna.substring(Math.max(0, m.index - 3), m.index + enz.site.length + 3) });
+                }
+                const re2 = new RegExp(iupacToRegex(enz.site), 'g');
+                const revHits = [];
+                while ((m = re2.exec(revC)) !== null) {
+                    const origPos = dna.length - m.index - enz.site.length + 1;
+                    revHits.push({ pos: origPos, strand: '-', context: dna.substring(Math.max(0, origPos - 4), origPos + enz.site.length + 2) });
+                }
+
+                // Para palíndromos: las posiciones fwd y rev coinciden → reportar solo fwd
+                // Total real = fwdHits.length (los rev son los mismos sitios físicos)
+                let effectiveFwd = fwdHits;
+                let effectiveRev = revHits;
+                if (isPalindrome) {
+                    effectiveRev = []; // No duplicar
+                }
+
+                if (effectiveFwd.length + effectiveRev.length > 0) {
+                    results[name] = {
+                        enzyme: enz,
+                        fwdHits: effectiveFwd,
+                        revHits: effectiveRev,
+                        isPalindrome: isPalindrome
+                    };
+                }
+            });
+            return results;
+        }
+
+        function renderRestriction(clean, seqType) {
+            const sites = findRestrictionSites(clean);
+            const enzNames = Object.keys(sites);
+
+            if (enzNames.length === 0) {
+                document.getElementById('restriction-results').innerHTML = '<div class="no-results">No se encontraron sitios de restricción del catálogo (>100 enzimas: Type IIS, Type II, homing endonucleases, nicking enzymes).</div>';
+                return;
+            }
+
+            // Separar por categoría
+            const iisEnzymes = enzNames.filter(n => restrictionEnzymes[n].type === 'IIS');
+            const iiEnzymes = enzNames.filter(n => restrictionEnzymes[n].type === 'II');
+            const heEnzymes = enzNames.filter(n => restrictionEnzymes[n].type === 'HE');
+            const nickEnzymes = enzNames.filter(n => restrictionEnzymes[n].type === 'Nick');
+
+            let html = `<div class="section-title">Sitios encontrados: ${enzNames.length} enzima(s) distinta(s)</div>`;
+
+            if (iisEnzymes.length > 0) {
+                html += '<div style="font-size:13px;font-weight:600;color:#ef6c00;margin:0.75rem 0 0.5rem;">⚠ Type IIS (Golden Gate / MoClo / Loop Assembly) — pueden interferir con clonaje</div>';
+                iisEnzymes.forEach(n => html += renderEnzymeBlock(n, sites[n]));
+            }
+
+            if (iiEnzymes.length > 0) {
+                html += `<div style="font-size:13px;font-weight:600;color:#1a5f7a;margin:0.75rem 0 0.5rem;">Type II (clonaje estándar) — ${iiEnzymes.length} enzima(s)</div>`;
+                iiEnzymes.forEach(n => html += renderEnzymeBlock(n, sites[n]));
+            }
+
+            if (heEnzymes.length > 0) {
+                html += '<div style="font-size:13px;font-weight:600;color:#6a1b9a;margin:0.75rem 0 0.5rem;">Homing Endonucleases (sitios extra-largos, rare cutters)</div>';
+                heEnzymes.forEach(n => html += renderEnzymeBlock(n, sites[n]));
+            }
+
+            if (nickEnzymes.length > 0) {
+                html += '<div style="font-size:13px;font-weight:600;color:#00897b;margin:0.75rem 0 0.5rem;">Nicking enzymes (corta una sola hebra)</div>';
+                nickEnzymes.forEach(n => html += renderEnzymeBlock(n, sites[n]));
+            }
+
+            document.getElementById('restriction-results').innerHTML = html;
+        }
+
+        function renderEnzymeBlock(name, data) {
+            const enz = data.enzyme;
+            const total = data.fwdHits.length + data.revHits.length;
+            const allHits = [...data.fwdHits.map(h => `Pos ${h.pos} (+)`), ...data.revHits.map(h => `Pos ${h.pos} (−)`)];
+            let cls = 'restriction-item';
+            if (enz.type === 'IIS') cls += ' iis';
+            else if (enz.type === 'HE') cls += ' he';
+            else if (enz.type === 'Nick') cls += ' nick';
+
+            const palindromeTag = data.isPalindrome
+                ? '<span style="font-size:10px;background:#e3f2fd;color:#1565c0;padding:2px 6px;border-radius:3px;margin-left:4px;">palíndromo</span>'
+                : '';
+
+            const strandInfo = data.isPalindrome
+                ? `<strong>${total}</strong> sitio(s) (palíndromo: cada sitio se corta en ambas hebras simultáneamente)`
+                : `<strong>${total}</strong> sitio(s): ${data.fwdHits.length} en hebra + · ${data.revHits.length} en hebra −`;
+
+            return `
+                <div class="${cls}">
+                    <div class="enzyme-name">${name}${palindromeTag} <span style="font-size:11px;color:#666;font-weight:400;">(${enz.site}, ${enz.type})</span></div>
+                    <div class="enzyme-info">${enz.notes}</div>
+                    <div class="enzyme-info">${strandInfo}</div>
+                    <div class="enzyme-positions">${allHits.join(' · ')}</div>
+                </div>
+            `;
+        }
+
+        // ============ FEATURE: CODON USAGE ============
+        function analyzeCodonUsage(seq, seqType) {
+            const dna = dnaToDna(seq);
+            const counts = {};
+            for (let i = 0; i <= dna.length - 3; i += 3) {
+                const c = dna.substring(i, i+3);
+                if (codonTableDNA[c]) {
+                    counts[c] = (counts[c] || 0) + 1;
+                }
+            }
+            const total = Object.values(counts).reduce((a, b) => a + b, 0);
+
+            // Group by amino acid
+            const byAA = {};
+            Object.keys(codonTableDNA).forEach(codon => {
+                const aa = codonTableDNA[codon];
+                if (!byAA[aa]) byAA[aa] = [];
+                byAA[aa].push({ codon, count: counts[codon] || 0 });
+            });
+
+            // Calculate RSCU per AA group
+            Object.keys(byAA).forEach(aa => {
+                const aaTotal = byAA[aa].reduce((s, c) => s + c.count, 0);
+                const numCodons = byAA[aa].length;
+                byAA[aa].forEach(c => {
+                    c.aaTotal = aaTotal;
+                    c.aaFreq = aaTotal > 0 ? (c.count / aaTotal) * 100 : 0;
+                    c.totalFreq = total > 0 ? (c.count / total) * 100 : 0;
+                    // RSCU = observed / expected (where expected = aaTotal/numCodons)
+                    c.rscu = aaTotal > 0 ? (c.count / (aaTotal / numCodons)) : 0;
+                });
+            });
+
+            return { total, byAA };
+        }
+
+        function renderCodonUsage(clean, seqType) {
+            const data = analyzeCodonUsage(clean, seqType);
+            if (data.total === 0) {
+                document.getElementById('codon-results').innerHTML = '<div class="no-results">No hay codones completos para analizar. Verifica que la secuencia tenga al menos 3 nt.</div>';
+                return;
+            }
+
+            const aaOrder = ['A','R','N','D','C','E','Q','G','H','I','L','K','M','F','P','S','T','W','Y','V','*'];
+            let html = `<div class="section-title">Uso de codones (${data.total} codones, frame +0)</div>`;
+            html += '<div style="font-size:11px;color:#666;margin-bottom:0.75rem;">RSCU = Relative Synonymous Codon Usage. RSCU = 1 indica uso uniforme; &gt;1 codón sobre-representado; &lt;1 sub-representado.</div>';
+
+            html += `<table class="codon-table">
+                <tr><th>Codón</th><th>AA</th><th>n</th><th>% del AA</th><th>RSCU</th></tr>`;
+
+            aaOrder.forEach(aa => {
+                if (!data.byAA[aa]) return;
+                const aaTotal = data.byAA[aa].reduce((s, c) => s + c.count, 0);
+                if (aaTotal === 0) return;
+                html += `<tr class="aa-header"><td colspan="5">${aaNames[aa]} (${aa}) · ${aaTotal} codones</td></tr>`;
+                data.byAA[aa].sort((a, b) => b.count - a.count).forEach(c => {
+                    const rscuClass = c.rscu > 1.5 ? 'codon-common' : (c.rscu < 0.5 && c.count > 0 ? 'codon-rare' : '');
+                    html += `<tr>
+                        <td>${seqType === 'RNA' ? c.codon.replace(/T/g, 'U') : c.codon}</td>
+                        <td>${aa}</td>
+                        <td>${c.count}</td>
+                        <td>${c.aaFreq.toFixed(1)}%</td>
+                        <td class="${rscuClass}">${c.rscu.toFixed(2)}</td>
+                    </tr>`;
+                });
+            });
+
+            html += '</table>';
+            html += '<div style="font-size:11px;color:#999;padding:8px;border-top:1px solid #eee;">Verde: RSCU &gt; 1.5 (preferido) · Rojo: RSCU &lt; 0.5 (raro)</div>';
+
+            document.getElementById('codon-results').innerHTML = html;
+        }
+
+        // ============ FEATURE: MOTIVOS ============
+        // Convierte IUPAC pero preserva metacaracteres de regex ya presentes
+        // ([, ], {, }, ., +, *, ?, |, (, ), \, ^, $) y clases [ABC]
+        function iupacToRegexSafe(pattern) {
+            const iupac = {
+                'R':'[AG]','Y':'[CT]','S':'[GC]','W':'[AT]','K':'[GT]','M':'[AC]',
+                'B':'[CGT]','D':'[AGT]','H':'[ACT]','V':'[ACG]','N':'[ACGT]'
+            };
+            let result = '';
+            let inBracket = false;
+            for (let i = 0; i < pattern.length; i++) {
+                const c = pattern[i];
+                if (c === '[') { inBracket = true; result += c; continue; }
+                if (c === ']') { inBracket = false; result += c; continue; }
+                if (inBracket) { result += c; continue; }
+                // Fuera de brackets: si es IUPAC, expandir; si no, dejar literal
+                result += iupac[c] || c;
+            }
+            return result;
+        }
+
+        function findMotifs(seq) {
+            const dna = dnaToDna(seq);
+            const found = [];
+            motifs.forEach(motif => {
+                let pattern;
+                if (motif.regex) {
+                    // El patrón puede mezclar IUPAC + regex meta-chars (ej: '[CT]AACNG', 'CC.{6}GG')
+                    pattern = iupacToRegexSafe(motif.pattern);
+                } else if (motif.fuzzy) {
+                    pattern = motif.fuzzy;
+                } else {
+                    pattern = iupacToRegex(motif.pattern);
+                }
+                const re = new RegExp(pattern, 'g');
+                const hits = [];
+                let m;
+                while ((m = re.exec(dna)) !== null) {
+                    hits.push({ pos: m.index + 1, match: m[0], context: dna.substring(Math.max(0, m.index - 5), m.index + m[0].length + 5) });
+                    // Evitar loop infinito en patrones que pueden matchear strings vacíos
+                    if (m.index === re.lastIndex) re.lastIndex++;
+                }
+                if (hits.length > 0) {
+                    found.push({ ...motif, hits });
+                }
+            });
+            return found;
+        }
+
+        function renderMotifs(clean, seqType) {
+            const found = findMotifs(clean);
+            if (found.length === 0) {
+                document.getElementById('motif-results').innerHTML = '<div class="no-results">No se encontraron motivos canónicos en la secuencia (~50 CREs evaluados: estrés, hormonas, defensa, desarrollo, raíz, etc.).</div>';
+                return;
+            }
+
+            // Agrupar por categoría
+            const categories = {
+                'core':         { label: 'Promotor core / Transcripción basal', color: '#1a5f7a' },
+                'translation':  { label: 'Traducción', color: '#c2185b' },
+                'termination':  { label: 'Terminación / 3\' UTR', color: '#6a1b9a' },
+                'stress':       { label: '★ Estrés abiótico (sequía, salinidad, frío, calor)', color: '#d32f2f' },
+                'hormone':      { label: '★ Respuesta hormonal', color: '#ef6c00' },
+                'defense':      { label: 'Defensa / Respuesta biótica', color: '#00897b' },
+                'development':  { label: 'Desarrollo / Tejido', color: '#2e7d32' },
+                'tissue':       { label: '★ Tejido-específico (raíz, semilla)', color: '#7b1fa2' },
+                'plant':        { label: '★ Carotenoides / Apocarotenoides', color: '#f57f17' },
+                'circadian':    { label: 'Circadiano / Luz', color: '#0277bd' },
+                'misc':         { label: 'Otros', color: '#616161' }
+            };
+
+            const grouped = {};
+            found.forEach(m => {
+                const cat = m.category || 'misc';
+                if (!grouped[cat]) grouped[cat] = [];
+                grouped[cat].push(m);
+            });
+
+            const totalSpecial = found.filter(m => m.special).length;
+            let html = `<div class="section-title">${found.length} motivo(s) encontrado(s) · ${totalSpecial} marcado(s) con ★</div>`;
+            html += '<div style="font-size:11px;color:#666;margin-bottom:0.75rem;">★ = especialmente relevante para tu trabajo (DcCCDs, apocarotenoides, tolerancia a estrés). La detección es contextual; valida con PlantCARE / PLACE / ChIP-seq.</div>';
+
+            // Render en orden de categorías
+            Object.keys(categories).forEach(catKey => {
+                if (!grouped[catKey] || grouped[catKey].length === 0) return;
+                const cat = categories[catKey];
+                html += `<div style="font-size:13px;font-weight:600;color:${cat.color};margin:1rem 0 0.5rem;border-bottom:1px solid ${cat.color}33;padding-bottom:4px;">${cat.label} <span style="color:#999;font-weight:400;">(${grouped[catKey].length})</span></div>`;
+                grouped[catKey].forEach(m => {
+                    const cls = m.special ? 'motif-item special' : 'motif-item';
+                    const star = m.special ? '★ ' : '';
+                    const hitsText = m.hits.map(h => `Pos ${h.pos}: ${h.match}`).join(' · ');
+                    html += `
+                        <div class="${cls}">
+                            <div class="motif-name">${star}${m.name}</div>
+                            <div class="motif-notes">${m.notes}</div>
+                            <div class="enzyme-info"><strong>${m.hits.length}</strong> sitio(s) · Patrón: <code>${m.pattern}</code></div>
+                            <div class="motif-positions">${hitsText}</div>
+                        </div>
+                    `;
+                });
+            });
+
+            document.getElementById('motif-results').innerHTML = html;
+        }
+
+        // ============ FEATURE: COMPARAR ============
+        function compareSeqs(s1, s2) {
+            const a = cleanSeq(s1);
+            const b = cleanSeq(s2);
+            const lenMin = Math.min(a.length, b.length);
+            const lenMax = Math.max(a.length, b.length);
+
+            let matches = 0;
+            const diffLine = [];
+            for (let i = 0; i < lenMin; i++) {
+                if (a[i] === b[i]) {
+                    matches++;
+                    diffLine.push('|');
+                } else {
+                    diffLine.push(' ');
+                }
+            }
+            const identity = lenMax > 0 ? (matches / lenMax) * 100 : 0;
+            const identityOverlap = lenMin > 0 ? (matches / lenMin) * 100 : 0;
+
+            return { a, b, matches, identity, identityOverlap, lenMin, lenMax, diffLine: diffLine.join('') };
+        }
+
+        // ============================================================
+        // ALINEAMIENTO: Needleman-Wunsch (Global)
+        // ============================================================
+        function needlemanWunsch(seq1, seq2, match, mismatch, gap) {
+            const a = cleanSeq(seq1);
+            const b = cleanSeq(seq2);
+            const m = a.length;
+            const n = b.length;
+
+            if (m === 0 || n === 0) return null;
+
+            // Matriz de scoring + traza
+            // Para ahorrar memoria con secuencias grandes, usamos Int32Array
+            const size = (m + 1) * (n + 1);
+            const score = new Int32Array(size);
+            const trace = new Uint8Array(size); // 0=diag, 1=up, 2=left
+
+            // Inicialización
+            for (let i = 0; i <= m; i++) {
+                score[i * (n + 1)] = i * gap;
+                trace[i * (n + 1)] = 1; // up
+            }
+            for (let j = 0; j <= n; j++) {
+                score[j] = j * gap;
+                trace[j] = 2; // left
+            }
+            trace[0] = 0;
+
+            // Llenar matriz
+            for (let i = 1; i <= m; i++) {
+                for (let j = 1; j <= n; j++) {
+                    const idx = i * (n + 1) + j;
+                    const matchScore = (a[i-1] === b[j-1]) ? match : mismatch;
+                    const diag = score[(i-1) * (n + 1) + (j-1)] + matchScore;
+                    const up = score[(i-1) * (n + 1) + j] + gap;
+                    const left = score[i * (n + 1) + (j-1)] + gap;
+
+                    let best = diag;
+                    let t = 0;
+                    if (up > best) { best = up; t = 1; }
+                    if (left > best) { best = left; t = 2; }
+                    score[idx] = best;
+                    trace[idx] = t;
+                }
+            }
+
+            // Traceback
+            const finalScore = score[m * (n + 1) + n];
+            let alignA = '';
+            let alignB = '';
+            let i = m, j = n;
+            while (i > 0 || j > 0) {
+                const t = trace[i * (n + 1) + j];
+                if (i > 0 && j > 0 && t === 0) {
+                    alignA = a[i-1] + alignA;
+                    alignB = b[j-1] + alignB;
+                    i--; j--;
+                } else if (i > 0 && (t === 1 || j === 0)) {
+                    alignA = a[i-1] + alignA;
+                    alignB = '-' + alignB;
+                    i--;
+                } else {
+                    alignA = '-' + alignA;
+                    alignB = b[j-1] + alignB;
+                    j--;
+                }
+            }
+
+            return { alignA, alignB, score: finalScore, lenA: m, lenB: n };
+        }
+
+        // ============================================================
+        // ALINEAMIENTO: Smith-Waterman (Local)
+        // ============================================================
+        function smithWaterman(seq1, seq2, match, mismatch, gap) {
+            const a = cleanSeq(seq1);
+            const b = cleanSeq(seq2);
+            const m = a.length;
+            const n = b.length;
+
+            if (m === 0 || n === 0) return null;
+
+            const size = (m + 1) * (n + 1);
+            const score = new Int32Array(size);
+            const trace = new Uint8Array(size); // 0=stop, 1=diag, 2=up, 3=left
+
+            let maxScore = 0;
+            let maxI = 0, maxJ = 0;
+
+            // Llenar matriz (la primera fila/columna queda en 0 - no se penalizan gaps iniciales)
+            for (let i = 1; i <= m; i++) {
+                for (let j = 1; j <= n; j++) {
+                    const idx = i * (n + 1) + j;
+                    const matchScore = (a[i-1] === b[j-1]) ? match : mismatch;
+                    const diag = score[(i-1) * (n + 1) + (j-1)] + matchScore;
+                    const up = score[(i-1) * (n + 1) + j] + gap;
+                    const left = score[i * (n + 1) + (j-1)] + gap;
+
+                    let best = 0;
+                    let t = 0;
+                    if (diag > best) { best = diag; t = 1; }
+                    if (up > best) { best = up; t = 2; }
+                    if (left > best) { best = left; t = 3; }
+                    score[idx] = best;
+                    trace[idx] = t;
+
+                    if (best > maxScore) {
+                        maxScore = best;
+                        maxI = i;
+                        maxJ = j;
+                    }
+                }
+            }
+
+            // Traceback desde maxI, maxJ hasta llegar a un 0
+            let alignA = '';
+            let alignB = '';
+            let i = maxI, j = maxJ;
+            const endA = maxI; // posición de fin en seq A
+            const endB = maxJ; // posición de fin en seq B
+            while (i > 0 && j > 0 && score[i * (n + 1) + j] > 0) {
+                const t = trace[i * (n + 1) + j];
+                if (t === 1) {
+                    alignA = a[i-1] + alignA;
+                    alignB = b[j-1] + alignB;
+                    i--; j--;
+                } else if (t === 2) {
+                    alignA = a[i-1] + alignA;
+                    alignB = '-' + alignB;
+                    i--;
+                } else if (t === 3) {
+                    alignA = '-' + alignA;
+                    alignB = b[j-1] + alignB;
+                    j--;
+                } else break;
+            }
+            const startA = i + 1; // posición de inicio (1-based)
+            const startB = j + 1;
+
+            return { alignA, alignB, score: maxScore, lenA: m, lenB: n, startA, endA, startB, endB };
+        }
+
+        // ============================================================
+        // FORMATEAR ALINEAMIENTO PAREADO (con gaps)
+        // ============================================================
+        function formatAlignment(alignA, alignB, startA, startB) {
+            const chunkSize = 50;
+            let html = '';
+            let identMatches = 0;
+            let totalAligned = alignA.length;
+            let gaps = 0;
+
+            for (let k = 0; k < alignA.length; k++) {
+                if (alignA[k] === '-' || alignB[k] === '-') gaps++;
+                else if (alignA[k] === alignB[k]) identMatches++;
+            }
+
+            // posiciones acumuladas en cada hebra (excluyendo gaps)
+            let posA = startA;
+            let posB = startB;
+
+            for (let i = 0; i < alignA.length; i += chunkSize) {
+                const aChunk = alignA.substring(i, i + chunkSize);
+                const bChunk = alignB.substring(i, i + chunkSize);
+                let aHtml = '';
+                let bHtml = '';
+                let midChunk = '';
+                let chunkStartA = posA;
+                let chunkStartB = posB;
+                let chunkEndA = posA - 1;
+                let chunkEndB = posB - 1;
+
+                for (let j = 0; j < aChunk.length; j++) {
+                    const ac = aChunk[j];
+                    const bc = bChunk[j];
+                    if (ac === '-') {
+                        aHtml += `<span class="align-gap">-</span>`;
+                        bHtml += `<span class="align-gap">${bc}</span>`;
+                        midChunk += ' ';
+                        chunkEndB++;
+                    } else if (bc === '-') {
+                        aHtml += `<span class="align-gap">${ac}</span>`;
+                        bHtml += `<span class="align-gap">-</span>`;
+                        midChunk += ' ';
+                        chunkEndA++;
+                    } else if (ac === bc) {
+                        aHtml += `<span class="align-match">${ac}</span>`;
+                        bHtml += `<span class="align-match">${bc}</span>`;
+                        midChunk += '|';
+                        chunkEndA++;
+                        chunkEndB++;
+                    } else {
+                        aHtml += `<span class="align-mismatch">${ac}</span>`;
+                        bHtml += `<span class="align-mismatch">${bc}</span>`;
+                        midChunk += '.';
+                        chunkEndA++;
+                        chunkEndB++;
+                    }
+                }
+                posA = chunkEndA + 1;
+                posB = chunkEndB + 1;
+
+                const numA_start = chunkStartA.toString().padStart(6);
+                const numA_end = chunkEndA.toString().padStart(6);
+                const numB_start = chunkStartB.toString().padStart(6);
+                const numB_end = chunkEndB.toString().padStart(6);
+
+                html += `<div class="alignment-block">A ${numA_start} ${aHtml} ${numA_end}\n              ${midChunk}\nB ${numB_start} ${bHtml} ${numB_end}</div>`;
+            }
+
+            return {
+                html,
+                identMatches,
+                gaps,
+                totalAligned,
+                identityPct: totalAligned > 0 ? (identMatches / totalAligned) * 100 : 0
+            };
+        }
+
+        // ============================================================
+        // ESTADO DE MODO DE ALINEAMIENTO
+        // ============================================================
+        let currentAlignMode = 'ungapped';
+
+        function setAlignMode(mode) {
+            currentAlignMode = mode;
+            document.querySelectorAll('.align-mode-btn').forEach(b => {
+                b.classList.toggle('active', b.dataset.mode === mode);
+            });
+            const desc = {
+                'ungapped': 'Comparación posicional sin gaps. Rápida, útil para secuencias de longitud similar.',
+                'global':   'Needleman-Wunsch: alinea ambas secuencias de extremo a extremo, fuerza coincidir bordes. Útil para ortólogos completos.',
+                'local':    'Smith-Waterman: encuentra la mejor región alineable. Útil para identificar dominios conservados, primers en templates o regiones homólogas parciales.'
+            };
+            document.getElementById('align-mode-desc').textContent = desc[mode];
+            // Mostrar/ocultar parámetros (solo para global/local)
+            document.getElementById('align-params').style.display = (mode === 'ungapped') ? 'none' : 'block';
+            // Para modo ungapped, ejecutar inmediatamente; para global/local, esperar al botón
+            if (mode === 'ungapped') renderCompare();
+        }
+
+        function renderCompare() {
+            const s1 = document.getElementById('sequence').value;
+            const s2 = document.getElementById('sequence2').value;
+            const target = document.getElementById('compare-results');
+
+            if (!s1.trim() || !s2.trim()) {
+                target.innerHTML = '<div class="no-results">Pega o carga dos secuencias (una en cada caja) para alinear.</div>';
+                return;
+            }
+
+            const a = cleanSeq(s1);
+            const b = cleanSeq(s2);
+
+            if (currentAlignMode === 'ungapped') {
+                renderUngapped(a, b, target);
+            } else if (currentAlignMode === 'global') {
+                renderGlobalAlign(a, b, target);
+            } else if (currentAlignMode === 'local') {
+                renderLocalAlign(a, b, target);
+            }
+        }
+
+        function renderUngapped(a, b, target) {
+            const cmp = compareSeqs(a, b);
+            const chunkSize = 50;
+            let alignHtml = '';
+            for (let i = 0; i < cmp.lenMax; i += chunkSize) {
+                const aChunk = cmp.a.substring(i, i + chunkSize);
+                const bChunk = cmp.b.substring(i, i + chunkSize);
+                let middleChunk = '';
+                let aHtml = '';
+                let bHtml = '';
+                for (let j = 0; j < Math.max(aChunk.length, bChunk.length); j++) {
+                    const ac = aChunk[j] || '-';
+                    const bc = bChunk[j] || '-';
+                    if (ac === bc && ac !== '-') {
+                        aHtml += `<span class="align-match">${ac}</span>`;
+                        bHtml += `<span class="align-match">${bc}</span>`;
+                        middleChunk += '|';
+                    } else {
+                        aHtml += `<span class="align-mismatch">${ac}</span>`;
+                        bHtml += `<span class="align-mismatch">${bc}</span>`;
+                        middleChunk += ' ';
+                    }
+                }
+                const startNum = (i + 1).toString().padStart(5);
+                const endA = Math.min(i + chunkSize, cmp.a.length);
+                const endB = Math.min(i + chunkSize, cmp.b.length);
+                alignHtml += `<div class="alignment-block">A ${startNum} ${aHtml} ${endA}\n        ${middleChunk}\nB ${startNum} ${bHtml} ${endB}</div>`;
+            }
+
+            target.innerHTML = `
+                <div class="section-title">Comparación rápida (sin gaps)</div>
+                <div class="info-card">
+                    <div class="info-card-row"><span class="info-card-label">Longitud A</span><span class="info-card-value">${cmp.a.length} nt</span></div>
+                    <div class="info-card-row"><span class="info-card-label">Longitud B</span><span class="info-card-value">${cmp.b.length} nt</span></div>
+                    <div class="info-card-row"><span class="info-card-label">Matches</span><span class="info-card-value">${cmp.matches}/${cmp.lenMin}</span></div>
+                    <div class="info-card-row"><span class="info-card-label">Identidad (sobre solapamiento)</span><span class="info-card-value" style="color:#1a5f7a;">${cmp.identityOverlap.toFixed(1)}%</span></div>
+                    <div class="info-card-row"><span class="info-card-label">Identidad (sobre longitud máx)</span><span class="info-card-value">${cmp.identity.toFixed(1)}%</span></div>
+                </div>
+                <div class="section-title">Alineamiento posicional</div>
+                ${alignHtml}
+                <div style="font-size:11px;color:#999;margin-top:0.5rem;padding:8px;border-top:1px solid #eee;">
+                    Sin gaps. Para detectar indels usa modo Global o Local.
+                </div>
+            `;
+        }
+
+        function getAlignParams() {
+            return {
+                match:    parseInt(document.getElementById('param-match').value, 10) || 2,
+                mismatch: parseInt(document.getElementById('param-mismatch').value, 10) || -1,
+                gap:      parseInt(document.getElementById('param-gap').value, 10) || -2
+            };
+        }
+
+        function checkAlignmentSize(a, b, target) {
+            // Memory check: matriz es ~4 bytes * (m+1)*(n+1) por score + 1 byte trace
+            const cells = (a.length + 1) * (b.length + 1);
+            const mb = (cells * 5) / (1024 * 1024);
+            if (cells > 100_000_000) { // ~500 MB
+                target.innerHTML = `<div class="no-results">⚠️ Secuencias demasiado grandes para alineamiento exacto (${a.length} × ${b.length} = ${cells.toLocaleString()} celdas, ~${mb.toFixed(0)} MB requeridos). Considera usar fragmentos más cortos o herramientas online (EMBOSS Stretcher para alineamiento por bloques, o BLAST).</div>`;
+                return false;
+            }
+            return true;
+        }
+
+        function renderGlobalAlign(a, b, target) {
+            if (!checkAlignmentSize(a, b, target)) return;
+            target.innerHTML = '<div class="no-results">⏳ Calculando alineamiento global (Needleman-Wunsch)...</div>';
+
+            // Ejecutar de forma asíncrona para no bloquear UI
+            setTimeout(() => {
+                const params = getAlignParams();
+                const t0 = performance.now();
+                const result = needlemanWunsch(a, b, params.match, params.mismatch, params.gap);
+                const elapsed = performance.now() - t0;
+
+                if (!result) {
+                    target.innerHTML = '<div class="no-results">Error: secuencias vacías.</div>';
+                    return;
+                }
+
+                const fmt = formatAlignment(result.alignA, result.alignB, 1, 1);
+
+                target.innerHTML = `
+                    <div class="section-title">Alineamiento global (Needleman-Wunsch)</div>
+                    <div class="info-card">
+                        <div class="info-card-row"><span class="info-card-label">Score</span><span class="info-card-value" style="color:#1a5f7a;">${result.score}</span></div>
+                        <div class="info-card-row"><span class="info-card-label">Longitud A / B</span><span class="info-card-value">${result.lenA} / ${result.lenB} nt</span></div>
+                        <div class="info-card-row"><span class="info-card-label">Longitud alineamiento</span><span class="info-card-value">${fmt.totalAligned} pos</span></div>
+                        <div class="info-card-row"><span class="info-card-label">Identidad</span><span class="info-card-value" style="color:#1a5f7a;">${fmt.identMatches}/${fmt.totalAligned} (${fmt.identityPct.toFixed(1)}%)</span></div>
+                        <div class="info-card-row"><span class="info-card-label">Gaps</span><span class="info-card-value">${fmt.gaps}</span></div>
+                        <div class="info-card-row"><span class="info-card-label">Tiempo</span><span class="info-card-value">${elapsed.toFixed(0)} ms</span></div>
+                    </div>
+                    <div class="section-title">Alineamiento</div>
+                    ${fmt.html}
+                    <div style="font-size:11px;color:#999;margin-top:0.5rem;padding:8px;border-top:1px solid #eee;">
+                        Verde: match · Rojo: mismatch · Naranja: gap. Parámetros: M=${params.match}, m=${params.mismatch}, g=${params.gap}.
+                    </div>
+                `;
+            }, 50);
+        }
+
+        function renderLocalAlign(a, b, target) {
+            if (!checkAlignmentSize(a, b, target)) return;
+            target.innerHTML = '<div class="no-results">⏳ Calculando alineamiento local (Smith-Waterman)...</div>';
+
+            setTimeout(() => {
+                const params = getAlignParams();
+                const t0 = performance.now();
+                const result = smithWaterman(a, b, params.match, params.mismatch, params.gap);
+                const elapsed = performance.now() - t0;
+
+                if (!result || result.alignA.length === 0) {
+                    target.innerHTML = '<div class="no-results">No se encontró ninguna región alineable (score positivo). Las secuencias pueden no tener homología detectable con estos parámetros.</div>';
+                    return;
+                }
+
+                const fmt = formatAlignment(result.alignA, result.alignB, result.startA, result.startB);
+
+                target.innerHTML = `
+                    <div class="section-title">Alineamiento local (Smith-Waterman)</div>
+                    <div class="info-card">
+                        <div class="info-card-row"><span class="info-card-label">Score</span><span class="info-card-value" style="color:#1a5f7a;">${result.score}</span></div>
+                        <div class="info-card-row"><span class="info-card-label">Longitud A / B</span><span class="info-card-value">${result.lenA} / ${result.lenB} nt</span></div>
+                        <div class="info-card-row"><span class="info-card-label">Región A</span><span class="info-card-value">${result.startA}–${result.endA}</span></div>
+                        <div class="info-card-row"><span class="info-card-label">Región B</span><span class="info-card-value">${result.startB}–${result.endB}</span></div>
+                        <div class="info-card-row"><span class="info-card-label">Longitud alineamiento</span><span class="info-card-value">${fmt.totalAligned} pos</span></div>
+                        <div class="info-card-row"><span class="info-card-label">Identidad</span><span class="info-card-value" style="color:#1a5f7a;">${fmt.identMatches}/${fmt.totalAligned} (${fmt.identityPct.toFixed(1)}%)</span></div>
+                        <div class="info-card-row"><span class="info-card-label">Gaps</span><span class="info-card-value">${fmt.gaps}</span></div>
+                        <div class="info-card-row"><span class="info-card-label">Tiempo</span><span class="info-card-value">${elapsed.toFixed(0)} ms</span></div>
+                    </div>
+                    <div class="section-title">Mejor región alineable</div>
+                    ${fmt.html}
+                    <div style="font-size:11px;color:#999;margin-top:0.5rem;padding:8px;border-top:1px solid #eee;">
+                        Verde: match · Rojo: mismatch · Naranja: gap. Parámetros: M=${params.match}, m=${params.mismatch}, g=${params.gap}.
+                    </div>
+                `;
+            }, 50);
+        }
+
+        // ============================================================
+        // PARSERS DE ARCHIVOS (FASTA / GenBank)
+        // ============================================================
+        function parseFasta(text) {
+            const sequences = [];
+            const lines = text.split(/\r?\n/);
+            let current = null;
+            for (const line of lines) {
+                if (line.startsWith('>')) {
+                    if (current) sequences.push(current);
+                    current = { header: line.substring(1).trim(), seq: '' };
+                } else if (current && line.trim()) {
+                    current.seq += line.replace(/\s/g, '').toUpperCase();
+                }
+            }
+            if (current) sequences.push(current);
+            return sequences;
+        }
+
+        function parseGenBank(text) {
+            // Buscar bloque ORIGIN ... //
+            const originIdx = text.search(/^ORIGIN/m);
+            if (originIdx === -1) return null;
+            const endIdx = text.indexOf('//', originIdx);
+            const seqBlock = endIdx === -1 ? text.substring(originIdx) : text.substring(originIdx, endIdx);
+            // Extraer solo letras (eliminar números, espacios, ORIGIN, etc.)
+            const seq = seqBlock.replace(/^ORIGIN.*$/m, '').replace(/[^ACGTUNacgtun]/g, '').toUpperCase();
+
+            // Extraer LOCUS y DEFINITION para el header
+            const locusMatch = text.match(/^LOCUS\s+(\S+)/m);
+            // DEFINITION puede ser multilínea; captura hasta una línea que empiece con mayúscula (siguiente bloque)
+            const defMatch = text.match(/^DEFINITION\s+([\s\S]+?)\n(?=[A-Z])/m);
+            const header = (locusMatch ? locusMatch[1] : 'GenBank_sequence') +
+                           (defMatch ? ' | ' + defMatch[1].replace(/\s+/g, ' ').trim() : '');
+
+            return seq.length > 0 ? [{ header, seq }] : null;
+        }
+
+        function detectFormat(text, filename) {
+            // Por contenido primero
+            const trimmed = text.trim();
+            if (trimmed.startsWith('>')) return 'fasta';
+            if (/^LOCUS\s/m.test(text)) return 'genbank';
+            // Por extensión como fallback
+            const ext = (filename.toLowerCase().match(/\.[^.]+$/) || [''])[0];
+            if (['.fa', '.fasta', '.fna', '.ffn'].includes(ext)) return 'fasta';
+            if (['.gb', '.gbk', '.genbank', '.flat'].includes(ext)) return 'genbank';
+            // Si tiene muchas letras DNA y poco más, asumir FASTA sin header
+            const dnaChars = (text.match(/[ACGTUNacgtun]/g) || []).length;
+            const totalChars = text.replace(/\s/g, '').length;
+            if (totalChars > 0 && dnaChars / totalChars > 0.95) return 'raw';
+            return 'unknown';
+        }
+
+        function handleFileUpload(event, targetId) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const statusId = targetId === 'sequence' ? 'file-status-1' : 'file-status-2';
+            const statusEl = document.getElementById(statusId);
+            statusEl.textContent = '⏳ Leyendo...';
+            statusEl.className = 'file-status';
+
+            // Tamaño máximo: 10 MB
+            if (file.size > 10 * 1024 * 1024) {
+                statusEl.textContent = '⚠️ Archivo demasiado grande (>10 MB)';
+                statusEl.className = 'file-status error';
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const text = e.target.result;
+                const format = detectFormat(text, file.name);
+                let sequences = [];
+
+                try {
+                    if (format === 'fasta') {
+                        sequences = parseFasta(text);
+                    } else if (format === 'genbank') {
+                        const result = parseGenBank(text);
+                        if (result) sequences = result;
+                    } else if (format === 'raw') {
+                        const seq = text.replace(/[^ACGTUNacgtun]/g, '').toUpperCase();
+                        if (seq.length > 0) {
+                            sequences = [{ header: file.name, seq }];
+                        }
+                    }
+                } catch (err) {
+                    statusEl.textContent = '❌ Error parseando: ' + err.message;
+                    statusEl.className = 'file-status error';
+                    return;
+                }
+
+                if (sequences.length === 0) {
+                    statusEl.textContent = '❌ No se pudo extraer secuencia. Formatos soportados: FASTA, GenBank.';
+                    statusEl.className = 'file-status error';
+                    return;
+                }
+
+                // Si hay múltiples secuencias en FASTA, dar a elegir
+                if (sequences.length > 1) {
+                    showSequenceSelector(sequences, targetId, file.name, statusEl);
+                } else {
+                    loadSequence(sequences[0], targetId, file.name, statusEl, format);
+                }
+            };
+            reader.onerror = () => {
+                statusEl.textContent = '❌ Error leyendo el archivo';
+                statusEl.className = 'file-status error';
+            };
+            reader.readAsText(file);
+        }
+
+        function loadSequence(seqObj, targetId, filename, statusEl, format) {
+            const ta = document.getElementById(targetId);
+            ta.value = seqObj.seq;
+            const fmtLabel = format === 'fasta' ? 'FASTA' : (format === 'genbank' ? 'GenBank' : 'texto plano');
+            statusEl.textContent = `✓ ${filename}: ${seqObj.seq.length} nt (${fmtLabel})`;
+            statusEl.className = 'file-status success';
+
+            // Disparar el evento de input para que se actualicen los cálculos
+            const event = new Event('input', { bubbles: true });
+            ta.dispatchEvent(event);
+        }
+
+        function showSequenceSelector(sequences, targetId, filename, statusEl) {
+            // Crear modal simple para selección
+            const modal = document.createElement('div');
+            modal.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.5);z-index:1000;display:flex;align-items:center;justify-content:center;padding:1rem;';
+
+            const inner = document.createElement('div');
+            inner.style.cssText = 'background:white;border-radius:12px;padding:1.25rem;max-width:500px;width:100%;max-height:80vh;overflow-y:auto;';
+
+            const title = document.createElement('h3');
+            title.textContent = `${sequences.length} secuencias encontradas — elige una:`;
+            title.style.cssText = 'font-size:14px;margin-bottom:1rem;color:#1a5f7a;';
+            inner.appendChild(title);
+
+            sequences.forEach((s, idx) => {
+                const btn = document.createElement('button');
+                btn.className = 'btn-secondary';
+                btn.style.cssText = 'display:block;width:100%;text-align:left;margin-bottom:8px;padding:10px;font-size:12px;white-space:normal;line-height:1.4;';
+                btn.innerHTML = `<strong style="color:#1a5f7a;">[${s.seq.length} nt]</strong> ${s.header.substring(0, 80)}${s.header.length > 80 ? '...' : ''}`;
+                btn.onclick = () => {
+                    loadSequence(s, targetId, filename, statusEl, 'fasta');
+                    document.body.removeChild(modal);
+                };
+                inner.appendChild(btn);
+            });
+
+            const cancelBtn = document.createElement('button');
+            cancelBtn.className = 'btn-secondary';
+            cancelBtn.textContent = 'Cancelar';
+            cancelBtn.style.cssText = 'width:100%;margin-top:8px;';
+            cancelBtn.onclick = () => {
+                document.body.removeChild(modal);
+                statusEl.textContent = '';
+            };
+            inner.appendChild(cancelBtn);
+
+            modal.appendChild(inner);
+            document.body.appendChild(modal);
+        }
+
+        // ============ UTIL: COPY / FASTA / CLEAR ============
+        function copyText(button, text) {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text).then(() => showCopied(button));
+            } else {
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                try { document.execCommand('copy'); showCopied(button); } catch (e) {}
+                document.body.removeChild(ta);
+            }
+        }
+
+        function showCopied(button) {
+            const original = button.textContent;
+            button.textContent = '✓ Copiado';
+            button.classList.add('copied');
+            setTimeout(() => {
+                button.textContent = original;
+                button.classList.remove('copied');
+            }, 2000);
+        }
+
+        function downloadFasta() {
+            const input = document.getElementById('sequence').value;
+            if (!input.trim()) { alert('Ingresa una secuencia primero.'); return; }
+            const clean = cleanSeq(input);
+            const seqType = detectType(input);
+            const complementMap = seqType === 'RNA' ? complementMapRNA : complementMapDNA;
+            const reverse = clean.split('').reverse().join('');
+            const complement = clean.split('').map(b => complementMap[b] || 'N').join('');
+            const revComp = reverse.split('').map(b => complementMap[b] || 'N').join('');
+            let fasta = `>original_${seqType}\n${clean}\n>reverso\n${reverse}\n>complemento\n${complement}\n>reverso_complementario\n${revComp}`;
+            for (let frame = 0; frame < 3; frame++) {
+                fasta += `\n>translation_frame_${frame}\n${translate(clean.substring(frame), seqType)}`;
+            }
+            const blob = new Blob([fasta], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `secuencias_${Date.now()}.fasta`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function clearAllResults() {
+            ['results','translation-results','orf-results','primer-results','restriction-results','codon-results','motif-results','compare-results']
+                .forEach(id => document.getElementById(id).innerHTML = '');
+            ['type-badge','length-badge','gc-info'].forEach(id => document.getElementById(id).style.display = 'none');
+        }
+
+        function clearAll() {
+            document.getElementById('sequence').value = '';
+            document.getElementById('sequence2').value = '';
+            // Limpiar status de archivos
+            ['file-status-1', 'file-status-2'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) { el.textContent = ''; el.className = 'file-status'; }
+            });
+            // Reset inputs de archivos
+            ['fileInput1', 'fileInput2'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.value = '';
+            });
+            clearAllResults();
+            switchTab(0);
+        }
+
+        // ============ INIT ============
+        document.getElementById('sequence').addEventListener('input', processSequence);
+        document.getElementById('sequence2').addEventListener('input', () => {
+            // Solo ejecutar automáticamente en modo rápido (ungapped); los demás esperan al botón
+            if (currentAlignMode === 'ungapped') renderCompare();
+        });
+        // Inicializar descripción del modo
+        setAlignMode('ungapped');
+    </script>
+</body>
+</html>
